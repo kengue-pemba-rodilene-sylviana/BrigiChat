@@ -1,0 +1,37 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Journal d'audit{% endblock %}
+
+{% block contenu %}
+<h1 class="h3 mb-3">Journal d'audit</h1>
+
+<div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Auteur</th>
+          <th>Action</th>
+          <th>Cible</th>
+          <th>IP</th>
+          <th>Détails</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in journaux %}
+        <tr>
+          <td data-label="Date" class="text-muted small text-nowrap"><div class="cell">{{ j.date|date:"d/m/Y H:i:s" }}</div></td>
+          <td data-label="Auteur"><div class="cell">{% if j.auteur %}{{ j.auteur.username }}{% else %}<span class="text-muted">—</span>{% endif %}</div></td>
+          <td data-label="Action"><div class="cell"><span class="badge badge-soft">{{ j.action }}</span></div></td>
+          <td data-label="Cible" class="small text-muted"><div class="cell">
+            {% if j.cible_type %}{{ j.cible_type }}{% if j.cible_id %} #{{ j.cible_id }}{% endif %}{% else %}—{% endif %}
+          </div></td>
+          <td data-label="IP" class="small text-muted"><div class="cell">{{ j.ip|default:"—" }}</div></td>
+          <td data-label="Détails" class="small text-muted"><div class="cell">{{ j.details|default:""|truncatechars:80 }}</div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center muted" style="padding:2rem;">Aucune entrée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+</div>
+{% endblock %}

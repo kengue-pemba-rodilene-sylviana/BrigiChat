@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mes amis | BrigiChat{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<section class="friends-page">
+    <div class="friends-header">
+        <div>
+            <h1><i class="fas fa-users" aria-hidden="true"></i> Amis et utilisateurs</h1>
+            <p>Retrouve tous les membres inscrits sur BrigiChat et ajoute-les comme amis.</p>
+        </div>
+    </div>
+
+    <div class="friends-tabs">
+        <a href="{% url 'amis' %}" class="friends-tab active">
+            Tous les utilisateurs ({{ page.paginator.count }})
+        </a>
+    </div>
+
+    {% if page.object_list %}
+        <div class="friends-grid">
+            {% for membre in page %}
+                <article class="friend-card">
+                    <div class="friend-cover"></div>
+
+                    <div class="friend-content">
+                        <div class="friend-avatar">
+                            {% if membre.photo_profil %}
+                                <img src="{{ MEDIA_URL }}{{ membre.photo_profil }}"
+                                     alt="Photo de {{ membre.username }}">
+                            {% else %}
+                                {{ membre.username|first|upper }}
+                            {% endif %}
+                        </div>
+
+                        <h2 class="friend-name">{{ membre.username }}</h2>
+
+                        <p class="friend-bio">
+                            {{ membre.bio|default:"Membre de la communauté BrigiChat"|truncatechars:75 }}
+                        </p>
+
+                        <div class="friend-actions">
+                            <a href="{% url 'profil' membre.username %}"
+                               class="friend-btn friend-btn-secondary">
+                                Voir le profil
+                            </a>
+                            {% if membre.id in amis_ids %}
+                                <a href="{% url 'conversations_liste' %}"
+                                   class="friend-btn friend-btn-primary">Ami · Message</a>
+                            {% elif membre.demande_amitie_id %}
+                                <form class="friend-add-form" method="post"
+                                      action="{% url 'demande_amitie_accepter' membre.demande_amitie_id %}">
+                                    {% csrf_token %}
+                                    <button class="friend-add-button" type="submit">Accepter</button>
+                                </form>
+                            {% elif membre.id in suivis_ids %}
+                                <button class="friend-add-button" type="button" disabled>
+                                    <i class="fas fa-check" aria-hidden="true"></i> Abonné
+                                </button>
+                            {% else %}
+                                <form class="friend-add-form" method="post" action="{% url 'abonner' membre.username %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="demande_amitie" value="1">
+                                    <button class="friend-add-button" type="submit">
+                                        <i class="fas fa-user-plus" aria-hidden="true"></i>
+                                        {% if membre.id in abonnes_ids %}Suivre en retour{% else %}Ajouter{% endif %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+
+        {% if page.has_other_pages %}
+            <nav class="friends-tabs" aria-label="Pagination des utilisateurs">
+                {% if page.has_previous %}
+                    <a class="friends-tab" href="?page={{ page.previous_page_number }}">Précédent</a>
+                {% endif %}
+                <span class="friends-tab">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a class="friends-tab" href="?page={{ page.next_page_number }}">Suivant</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="friends-empty">
+            <div class="friends-empty-icon"><i class="fas fa-user-group" aria-hidden="true"></i></div>
+            <h2>Aucun autre compte pour le moment</h2>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

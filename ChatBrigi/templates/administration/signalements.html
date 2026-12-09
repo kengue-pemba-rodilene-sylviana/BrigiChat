@@ -1,0 +1,99 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Signalements{% endblock %}
+
+{% block contenu %}
+<h1 class="h3 mb-3">Signalements</h1>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Signaleur</th>
+        <th>Cible</th>
+        <th>Motif</th>
+        <th>Statut</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in signalements %}
+      <tr>
+        <td data-label="Date" class="small muted"><div class="cell">{{ s.date|date:"d/m/Y H:i" }}</div></td>
+        <td data-label="Signaleur" class="fw-semibold"><div class="cell">{{ s.signaleur.username }}</div></td>
+        <td data-label="Cible" class="small"><div class="cell">
+          <a class="fw-semibold" href="{% url 'admin_signalement_detail' s.id %}">#{{ s.id }}</a>
+          {% if s.publication %}
+            — Publication #{{ s.publication.id }}
+            <div class="muted">{{ s.publication.texte|truncatechars:60|default:"(sans texte)" }}</div>
+          {% elif s.commentaire %}
+            — Commentaire #{{ s.commentaire.id }}
+            <div class="muted">{{ s.commentaire.texte|truncatechars:60|default:"(supprimé)" }}</div>
+          {% elif s.profil %}
+            — Profil : {{ s.profil.username }}
+          {% endif %}
+        </div></td>
+        <td data-label="Motif"><div class="cell"><span class="badge badge-soft">{{ s.get_motif_display }}</span></div></td>
+        <td data-label="Statut"><div class="cell">
+          {% if s.statut == 'en_attente' %}<span class="badge badge-warning">En attente</span>
+          {% elif s.statut == 'traite' %}<span class="badge badge-success">Traité</span>
+          {% else %}<span class="badge badge-secondary">Rejeté</span>{% endif %}
+        </div></td>
+        <td data-label="Actions" class="text-end"><div class="cell">
+          {% if s.statut == 'en_attente' %}
+          <div class="btn-group">
+            {% if s.publication %}
+              <button class="btn btn-outline-danger btn-sm" data-action="supprimer-pub" data-id="{{ s.publication.id }}" title="Supprimer la publication"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+            {% elif s.commentaire %}
+              <button class="btn btn-outline-danger btn-sm" data-action="supprimer-com" data-id="{{ s.commentaire.id }}" title="Supprimer le commentaire"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+            {% endif %}
+            <button class="btn btn-outline-success btn-sm" data-action="traiter" data-id="{{ s.id }}" data-statut="traite" title="Marquer traité"><i class="fas fa-check" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-secondary btn-sm" data-action="traiter" data-id="{{ s.id }}" data-statut="rejete" title="Rejeter"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+          </div>
+          {% else %}
+            <span class="small muted">
+              {% if s.traite_par %}par {{ s.traite_par.username }}{% endif %}
+              {% if s.date_traitement %} · {{ s.date_traitement|date:"d/m/Y" }}{% endif %}
+            </span>
+          {% endif %}
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center muted" style="padding:2rem;">Aucun signalement.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ADMIN_PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, id, statut } = btn.dataset;
+  try {
+    if (action === 'supprimer-pub') {
+      await adminPost(`${ADMIN_PREFIX}/publications/${id}/supprimer/`);
+      adminToast('Publication supprimée.');
+      setTimeout(() => location.reload(), 400);
+    } else if (action === 'supprimer-com') {
+      const f = document.createElement('form');
+      f.method = 'POST';
+      f.action = `${ADMIN_PREFIX}/commentaires/${id}/supprimer/`;
+      f.innerHTML = `{% csrf_token %}`;
+      document.body.appendChild(f);
+      f.submit();
+    } else if (action === 'traiter') {
+      await adminPost(`${ADMIN_PREFIX}/signalements/${id}/traiter/`, { statut });
+      adminToast('Signalement mis à jour.');
+      setTimeout(() => location.reload(), 400);
+    }
+  } catch (err) {
+    adminToast(err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

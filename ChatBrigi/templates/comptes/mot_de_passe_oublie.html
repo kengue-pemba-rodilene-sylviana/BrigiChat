@@ -1,0 +1,30 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mot de passe oublié — Brigi+ Chat</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
+</head>
+<body>
+<button type="button" class="theme-toggle standalone-theme-toggle" id="themeToggle" aria-label="Activer le thème sombre"><span id="themeIcon"><i class="fas fa-moon" aria-hidden="true"></i></span></button>
+<form method="post" action="/mot-de-passe-oublie/" novalidate>
+  {% csrf_token %}
+  <h1>Mot de passe oublié</h1>
+
+  {% if message %}<p class="ok">{{ message }}</p>{% endif %}
+  {% if erreur %}<p class="err">{{ erreur }}</p>{% endif %}
+
+  <p>Saisissez votre nom d'utilisateur ou votre e-mail. Un lien de réinitialisation vous sera envoyé.</p>
+
+  <label>Identifiant ou e-mail
+    <input name="identifiant" value="{{ request.POST.identifiant|default:'' }}" required>
+  </label>
+
+  <button type="submit">Envoyer le lien</button>
+  <p><a href="/connexion/">Retour à la connexion</a></p>
+</form>
+<script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

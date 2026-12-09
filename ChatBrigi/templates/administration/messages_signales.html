@@ -1,0 +1,67 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Messages modérés{% endblock %}
+
+{# La variable "messages" de cette page contient les messages modérés, pas les notifications Django. #}
+{% block alertes %}{% endblock %}
+
+{% block contenu %}
+<h1 class="h3 mb-3">Messages modérés</h1>
+<p class="small muted mb-3">
+  Ces messages ont été supprimés par un administrateur. La lecture est réservée
+  aux admins et journalisée dans l'audit.
+</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Expéditeur</th>
+        <th>Conversation</th>
+        <th>Contenu</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in messages %}
+      <tr>
+        <td data-label="Date" class="small muted"><div class="cell">{{ m.date_envoi|date:"d/m/Y H:i" }}</div></td>
+        <td data-label="Expéditeur" class="fw-semibold"><div class="cell">{{ m.expediteur.username|default:"(supprimé)" }}</div></td>
+        <td data-label="Conversation" class="small muted"><div class="cell">#{{ m.conversation.id }}</div></td>
+        <td data-label="Contenu" class="small"><div class="cell">{{ m.contenu|truncatechars:80|default:"(vide)" }}</div></td>
+        <td data-label="Actions" class="text-end"><div class="cell">
+          <div class="btn-group">
+            <button class="btn btn-outline-success btn-sm" data-action="restaurer" data-id="{{ m.id }}">Restaurer</button>
+          </div>
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center muted" style="padding:2rem;">Aucun message modéré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<ul class="pagination">
+  {% if page.has_previous %}<li><a href="?page={{ page.previous_page_number }}">&laquo;</a></li>{% endif %}
+  <li class="disabled"><span>{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li><a href="?page={{ page.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action="restaurer"]');
+  if (!btn) return;
+  try {
+    await adminPost(`${PREFIX}/messages/${btn.dataset.id}/restaurer/`);
+    adminToast('Message restauré.');
+    btn.closest('tr').remove();
+  } catch (err) { adminToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

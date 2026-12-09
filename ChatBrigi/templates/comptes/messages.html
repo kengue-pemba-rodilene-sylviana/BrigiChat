@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Messages | BrigiChat{% endblock %}
+
+{% block content %}
+
+
+<div class="messages-page">
+    <div class="messages-header">
+        <h1><i class="fas fa-comment-dots" aria-hidden="true"></i> Messagerie</h1>
+        <p>Retrouvez vos conversations et échangez avec vos contacts.</p>
+    </div>
+
+    <div class="messages-layout">
+        <section class="messages-panel">
+            <h2>Conversations</h2>
+            {% for conv in conversations %}
+                <a class="conversation-item" href="{% url 'conversation_detail' conv.id %}">
+                    <div class="conversation-avatar"><i class="fas fa-user" aria-hidden="true"></i></div>
+                    <div class="conversation-info">
+                        <strong>Conversation #{{ conv.id }}</strong>
+                        <small>{{ conv.date_derniere_activite|date:"d/m/Y à H:i" }}</small>
+                    </div>
+                </a>
+            {% empty %}
+                <div class="messages-empty">
+                    <div style="font-size:40px"><i class="fas fa-inbox" aria-hidden="true"></i></div>
+                    <p>Vous n'avez pas encore de conversation.</p>
+                </div>
+            {% endfor %}
+        </section>
+
+        <section class="messages-panel">
+            <div class="messages-intro">
+                <div style="font-size:55px"><i class="fas fa-envelope" aria-hidden="true"></i></div>
+                <h2>Vos messages, au même endroit</h2>
+                <p>Sélectionnez une conversation pour afficher vos échanges.</p>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

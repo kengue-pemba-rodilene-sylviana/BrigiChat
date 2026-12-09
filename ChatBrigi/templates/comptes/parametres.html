@@ -1,0 +1,161 @@
+{% extends "comptes/base.html" %}
+{% block title %}Paramètres | Brigi+ Chat{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<section class="settings-page">
+    <header class="settings-heading">
+        <span class="settings-eyebrow">VOTRE COMPTE</span>
+        <h1>Paramètres</h1>
+        <p>Gérez la sécurité de votre compte et vos préférences de connexion.</p>
+    </header>
+
+    <div class="settings-grid">
+        <section class="settings-card">
+            <div class="settings-card-heading">
+                <span class="settings-card-icon"><i class="fas fa-palette" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Apparence</h2>
+                    <p class="settings-card-description">Choisissez le thème clair ou sombre pour l’application.</p>
+                </div>
+            </div>
+            <button type="button" class="settings-link-button settings-theme-button"
+                    id="themeToggle" aria-label="Activer le thème sombre" aria-pressed="false">
+                <span id="themeIcon"><i class="fas fa-moon" aria-hidden="true"></i></span>
+                <span id="themeLabel">Activer le thème sombre</span>
+            </button>
+        </section>
+
+        <section class="settings-card">
+            <div class="settings-card-heading">
+                <span class="settings-card-icon"><i class="fas fa-key" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Mot de passe</h2>
+                    <p class="settings-card-description">Choisissez un mot de passe solide pour protéger votre compte.</p>
+                </div>
+            </div>
+            <form id="formMdp" class="settings-form" method="post" action="{% url 'changer_mot_de_passe' %}">
+                {% csrf_token %}
+                <label for="mdp-actuel">Mot de passe actuel
+                    <input id="mdp-actuel" type="password" name="actuel" autocomplete="current-password" required>
+                </label>
+                <label for="mdp-nouveau">Nouveau mot de passe
+                    <input id="mdp-nouveau" type="password" name="nouveau" autocomplete="new-password" minlength="8" required>
+                </label>
+                <label for="mdp-confirmation">Confirmer le nouveau mot de passe
+                    <input id="mdp-confirmation" type="password" name="nouveau2" autocomplete="new-password" minlength="8" required>
+                </label>
+                <button type="submit" class="settings-primary"><i class="fas fa-shield-halved" aria-hidden="true"></i> Mettre à jour</button>
+                <p id="mdpMessage" class="settings-feedback" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section class="settings-card">
+            <div class="settings-card-heading">
+                <span class="settings-card-icon"><i class="fas fa-laptop" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Sessions actives</h2>
+                    <p class="settings-card-description">Consultez les appareils connectés et déconnectez ceux que vous ne reconnaissez pas.</p>
+                </div>
+            </div>
+            <a href="{% url 'mes_sessions' %}" class="settings-link-button"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Gérer mes sessions</a>
+        </section>
+
+        <section class="settings-card">
+            <div class="settings-card-heading">
+                <span class="settings-card-icon"><i class="fas fa-user-slash" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Utilisateurs bloqués</h2>
+                    <p class="settings-card-description">Consultez la liste des personnes bloquées ou rétablissez leur accès à votre profil.</p>
+                </div>
+            </div>
+            <a href="{% url 'blocages_liste' %}" class="settings-link-button"><i class="fas fa-ban" aria-hidden="true"></i> Gérer les blocages</a>
+        </section>
+
+        <section class="settings-card settings-danger-card">
+            <div class="settings-card-heading">
+                <span class="settings-card-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Supprimer mon compte</h2>
+                    <p class="settings-card-description">Cette action est définitive et supprime votre compte ainsi que ses données associées.</p>
+                </div>
+            </div>
+            <form id="formSuppr" class="settings-form" method="post" action="{% url 'supprimer_compte' %}">
+                {% csrf_token %}
+                <label for="confirmation-compte">Pour confirmer, saisissez <strong>{{ request.user.username }}</strong>
+                    <input id="confirmation-compte" type="text" name="confirmation" autocomplete="off" required>
+                </label>
+                <button type="submit" class="settings-danger-button"><i class="fas fa-trash" aria-hidden="true"></i> Supprimer définitivement</button>
+                <p id="suppressionMessage" class="settings-feedback" role="status" aria-live="polite"></p>
+            </form>
+            <p class="settings-danger-note">La suppression du compte ne peut pas être annulée.</p>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const form = document.getElementById("formMdp");
+    const feedback = document.getElementById("mdpMessage");
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        feedback.textContent = "";
+        feedback.className = "settings-feedback";
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: {
+                    "X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "La mise à jour a échoué.");
+            form.reset();
+            feedback.textContent = "Votre mot de passe a été modifié.";
+            feedback.classList.add("success");
+        } catch (error) {
+            feedback.textContent = error.message;
+            feedback.classList.add("error");
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    const deleteForm = document.getElementById("formSuppr");
+    const deleteFeedback = document.getElementById("suppressionMessage");
+    deleteForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!window.confirm("Confirmez-vous la suppression définitive de votre compte ?")) return;
+        const button = deleteForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        deleteFeedback.textContent = "";
+        try {
+            const response = await fetch(deleteForm.action, {
+                method: "POST",
+                body: new FormData(deleteForm),
+                headers: {
+                    "X-CSRFToken": deleteForm.querySelector('[name="csrfmiddlewaretoken"]').value,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "La suppression du compte a échoué.");
+            window.location.assign("{% url 'connexion' %}");
+        } catch (error) {
+            deleteFeedback.textContent = error.message;
+            deleteFeedback.className = "settings-feedback error";
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

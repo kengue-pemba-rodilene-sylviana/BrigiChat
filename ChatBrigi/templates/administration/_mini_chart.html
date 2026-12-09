@@ -1,0 +1,18 @@
+{% if serie %}
+  <div class="chart-scroll">
+    <div class="chart" style="--accent:{{ couleur|default:'#df9488' }};">
+      {% for point in serie %}
+      <div class="chart-col" tabindex="0" data-n="{{ point.n }}" aria-label="{{ point.jour|date:'d/m/Y' }} : {{ point.n }}">
+        <div class="chart-tip">{{ point.jour|date:'d/m/Y' }}<b>{{ point.n }}</b></div>
+        <div class="chart-bar" style="height:{{ point.n }}px;"></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="chart-axis">
+    <span>{% with premier=serie|first %}{{ premier.jour|date:'d/m' }}{% endwith %}</span>
+    <span>{% with dernier=serie|last %}{{ dernier.jour|date:'d/m' }}{% endwith %}</span>
+  </div>
+{% else %}
+  <p class="small muted">Aucune donnée sur la période.</p>
+{% endif %}

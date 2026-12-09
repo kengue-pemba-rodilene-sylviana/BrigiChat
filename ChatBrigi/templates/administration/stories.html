@@ -1,0 +1,66 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Stories{% endblock %}
+
+{% block contenu %}
+<div class="page-head">
+  <h1 class="h3">Stories</h1>
+  <form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Auteur ou légende…" style="min-width:220px">
+    <button class="btn btn-primary">Rechercher</button>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Auteur</th>
+        <th>Légende</th>
+        <th>Expire le</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in stories %}
+      <tr>
+        <td data-label="Auteur" class="fw-semibold"><div class="cell">{{ s.auteur.username }}</div></td>
+        <td data-label="Légende" class="small muted"><div class="cell">{{ s.legende|truncatechars:80|default:"(sans légende)" }}</div></td>
+        <td data-label="Expire le" class="small muted"><div class="cell">{{ s.date_expiration|date:"d/m/Y H:i" }}</div></td>
+        <td data-label="Actions" class="text-end"><div class="cell">
+          <div class="btn-group">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ s.chemin_image }}" target="_blank" rel="noopener">Voir</a>
+            <button class="btn btn-outline-danger btn-sm" data-action="supprimer" data-id="{{ s.id }}">Supprimer</button>
+          </div>
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-center muted" style="padding:2rem;">Aucune story.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<ul class="pagination">
+  {% if page.has_previous %}<li><a href="?q={{ q }}&page={{ page.previous_page_number }}">&laquo;</a></li>{% endif %}
+  <li><span>{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li><a href="?q={{ q }}&page={{ page.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action="supprimer"]');
+  if (!btn) return;
+  if (!confirm('Supprimer cette story ?')) return;
+  try {
+    await adminPost(`${PREFIX}/stories/${btn.dataset.id}/supprimer/`);
+    adminToast('Story supprimée.');
+    btn.closest('tr').remove();
+  } catch (err) { adminToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

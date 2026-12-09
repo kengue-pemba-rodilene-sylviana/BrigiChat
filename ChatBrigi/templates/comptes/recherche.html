@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Rechercher des membres | Brigi+ Chat{% endblock %}
+{% block content %}
+<section class="member-page">
+  <h1>Rechercher des membres</h1>
+  <form class="member-search" method="get" action="{% url 'recherche_utilisateurs' %}"><label for="q">Nom d'utilisateur</label><input id="q" name="q" value="{{ q }}" maxlength="50" placeholder="Rechercher un membre"><button type="submit">Rechercher</button></form>
+  <div class="user-search-results">{% for membre in resultats %}<article class="member-row"><span class="member-photo"><i class="fas fa-user" aria-hidden="true"></i></span><a href="{% url 'profil' membre.username %}">@{{ membre.username }}</a></article>{% empty %}{% if q %}<p>Aucun membre trouvé.</p>{% else %}<p>Saisissez un nom d'utilisateur pour commencer.</p>{% endif %}{% endfor %}</div>
+</section>
+{% endblock %}

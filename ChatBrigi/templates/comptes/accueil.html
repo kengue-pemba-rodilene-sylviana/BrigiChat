@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Accueil | BrigiChat{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+
+{% block content %}
+
+<main class="accueil">
+
+    <!-- =========================
+         PRESENTATION PRINCIPALE
+    ========================== -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <span class="hero-label">
+                <i class="fas fa-globe" aria-hidden="true"></i> Bienvenue dans votre communauté
+            </span>
+
+            <h1>
+                Connectez-vous.<br>
+                Partagez.<br>
+                <span>Vivez ensemble.</span>
+            </h1>
+
+            <p>
+                BrigiChat est votre espace de partage et de communication.
+                Retrouvez vos proches, découvrez de nouvelles personnes,
+                publiez vos idées et échangez librement avec votre communauté.
+            </p>
+
+            <div class="hero-buttons">
+
+                {% if request.session.user_id %}
+
+                    <a href="{% url 'fil' %}"
+                       class="hero-btn hero-btn-white">
+                        Accéder au fil <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+
+                    <a href="{% url 'profil' request.user.username %}"
+                       class="hero-btn hero-btn-outline">
+                        Mon profil
+                    </a>
+
+                {% else %}
+
+                    <a href="{% url 'inscription' %}"
+                       class="hero-btn hero-btn-white">
+                        Créer un compte <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+
+                    <a href="{% url 'connexion' %}"
+                       class="hero-btn hero-btn-outline">
+                        Se connecter
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        <div class="hero-visual">
+
+            <div class="social-illustration">
+
+                <div class="illustration-top">
+
+                    <div class="illustration-avatar">
+                        <i class="fas fa-user" aria-hidden="true"></i>
+                    </div>
+
+                    <div style="flex:1">
+                        <strong>Votre communauté</strong>
+                        <div class="illustration-line" style="width:65%"></div>
+                    </div>
+
+                </div>
+
+                <div class="illustration-image">
+                    <i class="fas fa-globe" aria-hidden="true"></i>
+                </div>
+
+                <div class="illustration-actions">
+                    <span><i class="fas fa-heart" aria-hidden="true"></i> J'aime</span>
+                    <span><i class="fas fa-comment-dots" aria-hidden="true"></i> Commenter</span>
+                    <span><i class="fas fa-share-nodes" aria-hidden="true"></i> Partager</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         PUBLICATION VIDEO
+    ========================== -->
+
+    {% if request.session.user_id %}
+
+    <section class="section">
+
+        <div class="video-publication">
+
+            <div class="video-publication-heading">
+
+                <div class="video-publication-icon">
+                    <i class="fas fa-film" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <h2>Partager une vidéo</h2>
+                    <p>
+                        Publie un Reel et partage tes moments
+                        avec toute la communauté BrigiChat.
+                    </p>
+                </div>
+
+            </div>
+
+            <form method="POST"
+                  action="{% url 'reel_creer' %}"
+                  enctype="multipart/form-data"
+                  class="video-publication-form"
+                  id="form-publication-video">
+
+                {% csrf_token %}
+
+                <input type="hidden"
+                       name="origine"
+                       value="accueil">
+
+                <label for="video-accueil">
+                    Sélectionner une vidéo
+                </label>
+
+                <input
+                    type="file"
+                    name="video"
+                    id="video-accueil"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    required
+                >
+
+                <video
+                    id="video-preview"
+                    class="video-preview"
+                    controls
+                    playsinline>
+                </video>
+
+                <label for="texte-accueil">
+                    Description de la vidéo
+                </label>
+
+                <textarea
+                    name="texte"
+                    id="texte-accueil"
+                    maxlength="2000"
+                    placeholder="Que souhaites-tu partager avec la communauté ?">
+                </textarea>
+
+                <div class="video-publication-footer">
+
+                    <small>
+                        Formats acceptés : MP4, WebM, MOV · Maximum 100 Mo
+                    </small>
+
+                    <button type="submit"
+                            id="bouton-publication-video">
+                        <i class="fas fa-film" aria-hidden="true"></i> Publier mon Reel
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- =========================
+         FONCTIONNALITES
+    ========================== -->
+
+    <section class="section">
+
+        <div class="section-heading">
+
+            <h2>
+                Tout ce qu'il faut pour rester connecté
+            </h2>
+
+            <p>
+                Une plateforme pensée pour vos échanges et votre communauté.
+            </p>
+
+        </div>
+
+        <div class="features">
+
+            <article class="feature-card">
+
+                <div class="feature-icon"><i class="fas fa-newspaper" aria-hidden="true"></i></div>
+
+                <h3>Fil d'actualité</h3>
+
+                <p>
+                    Publiez vos idées, partagez vos expériences
+                    et découvrez les publications des autres membres.
+                </p>
+
+            </article>
+
+            <article class="feature-card">
+
+                <div class="feature-icon"><i class="fas fa-comment-dots" aria-hidden="true"></i></div>
+
+                <h3>Messagerie privée</h3>
+
+                <p>
+                    Échangez directement avec vos contacts
+                    grâce à votre espace de messagerie.
+                </p>
+
+            </article>
+
+            <article class="feature-card">
+
+                <div class="feature-icon"><i class="fas fa-users" aria-hidden="true"></i></div>
+
+                <h3>Communauté</h3>
+
+                <p>
+                    Découvrez des profils, développez votre réseau
+                    et suivez les personnes qui vous intéressent.
+                </p>
+
+            </article>
+
+            <article class="feature-card">
+
+                <div class="feature-icon"><i class="fas fa-film" aria-hidden="true"></i></div>
+
+                <h3>Reels et stories</h3>
+
+                <p>
+                    Découvrez des contenus visuels et partagez
+                    vos moments avec votre communauté.
+                </p>
+
+                {% if request.session.user_id %}
+                    <p style="margin-top:12px;">
+                        <a href="{% url 'reels' %}"
+                           style="color:var(--primary);font-weight:700;text-decoration:none;">
+                            Découvrir les Reels <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </p>
+                {% endif %}
+
+            </article>
+
+            <article class="feature-card">
+
+                <div class="feature-icon"><i class="fas fa-bell" aria-hidden="true"></i></div>
+
+                <h3>Notifications</h3>
+
+                <p>
+                    Recevez des informations sur les interactions
+                    et les activités de votre compte.
+                </p>
+
+            </article>
+
+            <article class="feature-card">
+
+                <div class="feature-icon"><i class="fas fa-lock" aria-hidden="true"></i></div>
+
+                <h3>Votre espace personnel</h3>
+
+                <p>
+                    Personnalisez votre profil et gérez
+                    vos informations personnelles.
+                </p>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         APPEL A L'ACTION
+    ========================== -->
+
+    <section class="section">
+
+        <div class="community">
+
+            <div style="font-size:48px;margin-bottom:15px">
+                <i class="fas fa-rocket" aria-hidden="true"></i>
+            </div>
+
+            <h2>
+                Votre communauté vous attend !
+            </h2>
+
+            <p>
+                Rejoignez BrigiChat pour partager vos moments,
+                faire de nouvelles rencontres et garder le contact
+                avec les personnes qui comptent.
+            </p>
+
+            {% if request.session.user_id %}
+
+                <a href="{% url 'fil' %}"
+                   class="community-btn">
+                    Découvrir le fil d'actualité
+                </a>
+
+            {% else %}
+
+                <a href="{% url 'inscription' %}"
+                   class="community-btn">
+                    Rejoindre BrigiChat
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         FOOTER
+    ========================== -->
+
+    <footer class="accueil-footer">
+
+        © {% now "Y" %} BrigiChat —
+        Partagez, échangez et restez connectés.
+
+    </footer>
+
+</main>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const inputVideo = document.getElementById("video-accueil");
+    const preview = document.getElementById("video-preview");
+    const form = document.getElementById("form-publication-video");
+    const bouton = document.getElementById("bouton-publication-video");
+
+    let ancienneUrl = null;
+
+    if (inputVideo && preview) {
+
+        inputVideo.addEventListener("change", function () {
+
+            const fichier = this.files[0];
+
+            if (!fichier) {
+                preview.style.display = "none";
+                preview.removeAttribute("src");
+                return;
+            }
+
+            const typesAutorises = [
+                "video/mp4",
+                "video/webm",
+                "video/quicktime"
+            ];
+
+            if (!typesAutorises.includes(fichier.type)) {
+                alert("Format vidéo non accepté. Utilise MP4, WebM ou MOV.");
+                this.value = "";
+                preview.style.display = "none";
+                return;
+            }
+
+            if (fichier.size > 100 * 1024 * 1024) {
+                alert("La vidéo ne doit pas dépasser 100 Mo.");
+                this.value = "";
+                preview.style.display = "none";
+                return;
+            }
+
+            if (ancienneUrl) {
+                URL.revokeObjectURL(ancienneUrl);
+            }
+
+            ancienneUrl = URL.createObjectURL(fichier);
+
+            preview.src = ancienneUrl;
+            preview.style.display = "block";
+            preview.load();
+
+        });
+
+    }
+
+    if (form && bouton) {
+
+        form.addEventListener("submit", function () {
+
+            if (!inputVideo || !inputVideo.files.length) {
+                return;
+            }
+
+            bouton.disabled = true;
+            bouton.textContent = "Publication en cours...";
+
+        });
+
+    }
+
+});
+</script>
+
+{% endblock %}

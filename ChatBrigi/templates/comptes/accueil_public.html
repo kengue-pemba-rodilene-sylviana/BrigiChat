@@ -1,0 +1,568 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#c9ccd2">
+    <meta name="description" content="BrigiChat, votre espace social pour partager vos moments, retrouver vos amis et communiquer simplement.">
+
+    <title>BrigiChat — Le lien qui nous rapproche</title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
+
+    <style>
+        :root {
+            --ink: #29252a;
+            --text: #453c3d;
+            --muted: #80777a;
+            --blue: #e94f32;
+            --blue-dark: #d94329;
+            --bg: #fffaf7;
+            --bg-soft: #fff2ec;
+            --card: #ffffff;
+            --border: #f0e2dc;
+            --shadow: 0 12px 34px rgba(90, 57, 51, .10);
+            --hero-a: #fff1e9;
+            --hero-b: #ffe1d4;
+            --beam: rgba(255, 255, 255, .72);
+            --bubble: #ffffff;
+            --bubble-ink: #695b5b;
+        }
+
+        [data-theme="dark"] {
+            --ink: #f5efed;
+            --text: #e2d9d7;
+            --muted: #ada3a2;
+            --blue: #ff7558;
+            --blue-dark: #ff947d;
+            --bg: #19161b;
+            --bg-soft: #242228;
+            --card: #242228;
+            --border: #40373a;
+            --shadow: 0 12px 34px rgba(0, 0, 0, .4);
+            --hero-a: #353033;
+            --hero-b: #292226;
+            --beam: rgba(255, 255, 255, .13);
+            --bubble: #302b31;
+            --bubble-ink: #eee3e1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            line-height: 1.65;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; display: block; }
+        .container { width: min(1120px, 90%); margin: 0 auto; }
+
+        /* ---------- Bouton thème ---------- */
+        .standalone-theme-toggle {
+            position: fixed; right: 18px; bottom: 18px; z-index: 2000;
+            width: 46px; height: 46px; border-radius: 50%;
+            border: 1px solid var(--border); background: var(--card); color: var(--ink);
+            box-shadow: var(--shadow); cursor: pointer; font-size: 17px;
+        }
+
+        /* ---------- Boutons ---------- */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px;
+            font: 600 14px/1 'Poppins', sans-serif; cursor: pointer;
+            transition: transform .2s, box-shadow .2s, background .2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-blue { background: var(--blue); color: #fff; box-shadow: 0 10px 22px rgba(47, 127, 209, .35); }
+        .btn-blue:hover { background: var(--blue-dark); }
+        .btn-dark { background: var(--ink); color: var(--bg); }
+        .btn-light { background: rgba(255,255,255,.85); color: #14213d; }
+        .btn-sm { min-height: 40px; padding: 0 22px; font-size: 13px; }
+
+        /* ---------- HERO ---------- */
+        .hero {
+            position: relative; overflow: hidden;
+            background: linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 100%);
+            color: var(--ink);
+        }
+        .hero::before {
+            content: ""; position: absolute; top: -10%; bottom: -10%; left: 38%; width: 34%;
+            background: linear-gradient(90deg, transparent, var(--beam) 35%, var(--beam) 65%, transparent);
+            transform: skewX(-24deg); pointer-events: none;
+        }
+
+        .navbar { position: relative; z-index: 5; }
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 0; }
+
+        .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
+        .logo-icon {
+            width: 40px; height: 40px; display: grid; place-items: center;
+            border-radius: 12px; background: var(--blue); color: #fff; font-weight: 800; font-size: 19px;
+        }
+        .nav-links { display: flex; align-items: center; gap: 30px; margin-left: auto; margin-right: 28px; }
+        .nav-links a { font-size: 14px; font-weight: 500; color: var(--text); padding: 6px 0; border-bottom: 2px solid transparent; }
+        .nav-links a:hover { color: var(--blue-dark); border-bottom-color: var(--blue); }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+        .hero-grid {
+            position: relative; z-index: 2;
+            display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+            align-items: center; gap: 30px; padding: 40px 0 70px;
+        }
+        .hero-text .eyebrow {
+            display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px;
+            padding: 7px 16px 7px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
+            background: rgba(255,255,255,.6); color: var(--text);
+        }
+        .hero-text .eyebrow b { padding: 3px 11px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 11px; }
+        [data-theme="dark"] .hero-text .eyebrow { background: rgba(255,255,255,.1); }
+
+        .hero h1 { font-size: clamp(34px, 5.2vw, 58px); line-height: 1.1; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 20px; }
+        .hero h1 em { font-style: normal; color: var(--blue); }
+        .hero-desc { max-width: 480px; font-size: 15px; line-height: 1.85; color: var(--text); margin-bottom: 32px; }
+        .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .hero-points { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 34px; font-size: 13px; font-weight: 500; color: var(--text); }
+        .hero-points span i { color: var(--blue); margin-right: 8px; }
+
+        /* Visuel : photo + icônes flottantes reliées */
+        .hero-visual { position: relative; width: 100%; max-width: 560px; margin: 0 auto; aspect-ratio: 1 / 1.12; }
+        .hero-photo {
+            position: absolute; left: 50%; top: 4%; bottom: 0; transform: translateX(-50%);
+            width: 58%; border-radius: 34px; overflow: hidden;
+            box-shadow: 0 28px 60px rgba(20, 33, 61, .28);
+        }
+        .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+
+        .links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        .links line { stroke: rgba(20, 33, 61, .35); stroke-width: 1.4; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
+        [data-theme="dark"] .links line { stroke: rgba(255,255,255,.35); }
+
+        .ico {
+            position: absolute; width: 58px; height: 58px; display: grid; place-items: center;
+            border-radius: 18px; background: var(--bubble); color: var(--bubble-ink); font-size: 24px;
+            box-shadow: 0 10px 24px rgba(20, 33, 61, .22);
+            animation: floaty 6s ease-in-out infinite;
+        }
+        .ico.round { border-radius: 50%; }
+        .ico.big { width: 78px; height: 78px; font-size: 32px; }
+        .ico.sm { width: 46px; height: 46px; font-size: 19px; }
+        .ico.blue { background: var(--blue); color: #fff; }
+        .ico.warm { background: linear-gradient(135deg, #feda75, #fa7e1e 40%, #d62976 70%, #962fbf); color: #fff; }
+        .ico.heart { color: #e0245e; }
+        .i1 { top: 6%;  left: 2%;  animation-delay: 0s; }
+        .i2 { top: 62%; left: -2%; animation-delay: -1.2s; }
+        .i3 { top: 4%;  left: 80%; animation-delay: -2.4s; }
+        .i4 { top: 30%; left: 92%; animation-delay: -3.6s; }
+        .i5 { top: 52%; left: 86%; animation-delay: -4.8s; }
+        .i6 { top: 78%; left: 76%; animation-delay: -1.8s; }
+        .i7 { top: 34%; left: 0%;  animation-delay: -3s; }
+        .i8 { top: 84%; left: 8%;  animation-delay: -5.4s; }
+        @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+        /* ---------- SECTIONS ---------- */
+        .section { padding: 90px 0; }
+        .section-heading { text-align: center; max-width: 640px; margin: 0 auto 50px; }
+        .section-heading .tag { display: inline-block; margin-bottom: 12px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--blue); }
+        .section-heading h2 { font-size: clamp(26px, 3.6vw, 36px); line-height: 1.2; font-weight: 800; color: var(--ink); margin-bottom: 12px; letter-spacing: -.5px; }
+        .section-heading p { font-size: 14px; line-height: 1.85; color: var(--muted); }
+
+        /* Étapes reliées par des pointillés */
+        .steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; max-width: 960px; margin: 0 auto; }
+        .steps::before {
+            content: ""; position: absolute; top: 44px; left: 17%; right: 17%;
+            border-top: 2px dashed var(--border);
+        }
+        .step { position: relative; text-align: center; }
+        .step-ico {
+            position: relative; width: 88px; height: 88px; margin: 0 auto 20px;
+            display: grid; place-items: center; border-radius: 50%;
+            background: var(--bg); border: 2px solid var(--border); color: var(--blue); font-size: 30px;
+            box-shadow: var(--shadow);
+        }
+        .step-ico b {
+            position: absolute; top: -4px; right: -4px; width: 28px; height: 28px; display: grid; place-items: center;
+            border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px;
+        }
+        .step h3 { font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+        .step p { font-size: 13px; color: var(--muted); line-height: 1.75; max-width: 250px; margin: 0 auto; }
+
+        /* Fonctionnalités */
+        .features { background: var(--bg-soft); }
+        .features-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+        .feature-card {
+            display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 26px;
+            border-radius: 26px; background: var(--card); box-shadow: var(--shadow);
+            transition: transform .25s;
+        }
+        .feature-card:hover { transform: translateY(-6px); }
+        .feature-ico {
+            width: 58px; height: 58px; display: grid; place-items: center; margin-bottom: 8px;
+            border-radius: 18px; color: #fff; font-size: 24px; background: var(--g);
+        }
+        .feature-card h3 { font-size: 16px; font-weight: 700; color: var(--ink); }
+        .feature-card p { font-size: 13px; color: var(--muted); line-height: 1.75; flex: 1; }
+        .feature-card a { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--blue); }
+        .feature-card a i { margin-left: 6px; transition: transform .2s; }
+        .feature-card a:hover i { transform: translateX(4px); }
+
+        /* Bandeau communauté */
+        .community {
+            position: relative; overflow: hidden; text-align: center; color: #fff; padding: 80px 0;
+            background: linear-gradient(135deg, #1a2540, #2f7fd1);
+        }
+        .community::before {
+            content: ""; position: absolute; inset: 0; opacity: .15; pointer-events: none;
+            background-image: radial-gradient(#fff 1.2px, transparent 1.2px); background-size: 28px 28px;
+        }
+        .community .container { position: relative; }
+        .community h2 { font-size: clamp(28px, 4.4vw, 42px); font-weight: 800; line-height: 1.15; letter-spacing: -.5px; margin-bottom: 14px; }
+        .community p { max-width: 520px; margin: 0 auto 32px; font-size: 14px; line-height: 1.85; color: rgba(255,255,255,.8); }
+        .community-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+        .community-actions .btn-ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.55); }
+        .community-actions .btn-ghost:hover { background: rgba(255,255,255,.12); }
+        .community-link { display: block; margin-top: 22px; font-size: 13px; color: rgba(255,255,255,.8); }
+        .community-link:hover { color: #fff; text-decoration: underline; }
+
+        /* Pourquoi */
+        .why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 40px; max-width: 920px; margin: 0 auto; }
+        .why { display: flex; gap: 16px; align-items: flex-start; }
+        .why-ico {
+            flex: 0 0 52px; width: 52px; height: 52px; display: grid; place-items: center;
+            border-radius: 50%; background: var(--bubble); color: var(--blue); font-size: 20px;
+            box-shadow: var(--shadow);
+        }
+        .why strong { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+        .why span { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+        /* Footer */
+        .footer { background: var(--bg-soft); padding: 60px 0 24px; }
+        .footer-top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 30px; padding-bottom: 34px; }
+        .footer-brand p { font-size: 13px; color: var(--muted); line-height: 1.8; max-width: 290px; margin-top: 14px; }
+        .footer h4 { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 16px; }
+        .footer-links a { display: block; font-size: 13px; color: var(--muted); margin-bottom: 11px; }
+        .footer-links a:hover { color: var(--blue); }
+        .footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 22px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+        .footer-bottom a { color: var(--blue); font-weight: 600; }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 980px) {
+            .hero::before { left: 52%; width: 40%; }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .footer-top { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 820px) {
+            .nav-links { display: none; }
+            .nav-actions { margin-left: auto; }
+            .hero-grid { grid-template-columns: 1fr; gap: 20px; padding: 26px 0 56px; text-align: center; }
+            .hero-text .eyebrow { margin-left: auto; margin-right: auto; }
+            .hero-desc { margin-left: auto; margin-right: auto; }
+            .hero-cta, .hero-points { justify-content: center; }
+            .hero-visual { max-width: 440px; }
+            .hero::before { left: 30%; width: 50%; }
+
+            .section { padding: 64px 0; }
+            .steps { grid-template-columns: 1fr; gap: 38px; }
+            .steps::before { display: none; }
+            .why-grid { grid-template-columns: 1fr 1fr; }
+            .footer-bottom { flex-direction: column; text-align: center; }
+        }
+
+        @media (max-width: 560px) {
+            .logo { font-size: 19px; }
+            .logo-icon { width: 34px; height: 34px; font-size: 16px; }
+            .nav-inner { padding: 16px 0; }
+            .nav-actions .btn { min-height: 38px; padding: 0 14px; font-size: 12px; }
+
+            .hero-cta .btn { width: 100%; }
+            .hero-points { flex-direction: column; align-items: center; gap: 8px; }
+
+            .ico { width: 44px; height: 44px; font-size: 18px; border-radius: 14px; }
+            .ico.big { width: 56px; height: 56px; font-size: 23px; }
+            .ico.sm { width: 36px; height: 36px; font-size: 15px; }
+            .i7, .i8 { display: none; }
+            .hero-photo { width: 62%; border-radius: 26px; }
+
+            .features-grid { grid-template-columns: 1fr; }
+            .why-grid { grid-template-columns: 1fr; }
+            .footer-top { grid-template-columns: 1fr; }
+            .community { padding: 60px 0; }
+            .community-actions .btn { width: 100%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .ico { animation: none; }
+            .btn, .feature-card { transition: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <button type="button" class="theme-toggle standalone-theme-toggle" id="themeToggle" aria-label="Activer le thème sombre"><span id="themeIcon"><i class="fas fa-moon" aria-hidden="true"></i></span></button>
+
+<!-- ========== HERO + NAVIGATION ========== -->
+<section class="hero">
+
+    <header class="navbar">
+        <div class="container nav-inner">
+
+            <a href="{% url 'accueil_public' %}" class="logo" aria-label="BrigiChat, accueil">
+                <span class="logo-icon">B</span>
+                <span>BrigiChat</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Navigation principale">
+                <a href="{% url 'accueil_public' %}">Accueil</a>
+                <a href="#fonctionnalites">Fonctionnalités</a>
+                <a href="#communaute">Communauté</a>
+            </nav>
+
+            <div class="nav-actions">
+                <a href="{% url 'connexion' %}" class="btn btn-light btn-sm">Connexion</a>
+                <a href="{% url 'inscription' %}" class="btn btn-blue btn-sm">S'inscrire</a>
+            </div>
+
+        </div>
+    </header>
+
+    <div class="container hero-grid">
+
+        <div class="hero-text">
+
+            <div class="eyebrow"><b>Bienvenue</b> Votre espace social vous attend</div>
+
+            <h1>Tous vos réseaux, <em>un seul&nbsp;lien.</em></h1>
+
+            <p class="hero-desc">
+                Retrouvez vos amis, partagez vos souvenirs, découvrez de nouvelles publications
+                et échangez avec les personnes qui comptent pour vous.
+                Avec BrigiChat, restez proches, où que vous soyez.
+            </p>
+
+            <div class="hero-cta">
+                <a href="{% url 'inscription' %}" class="btn btn-blue">
+                    Rejoindre BrigiChat <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a href="{% url 'connexion' %}" class="btn btn-dark">Se connecter</a>
+            </div>
+
+            <div class="hero-points">
+                <span><i class="fas fa-circle-check" aria-hidden="true"></i>Gratuit</span>
+                <span><i class="fas fa-circle-check" aria-hidden="true"></i>Messagerie privée</span>
+                <span><i class="fas fa-circle-check" aria-hidden="true"></i>Reels et stories</span>
+            </div>
+
+        </div>
+
+        <div class="hero-visual">
+
+            <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="50" y1="30" x2="10"  y2="14"/>
+                <line x1="50" y1="30" x2="6"   y2="40"/>
+                <line x1="50" y1="30" x2="9"   y2="68"/>
+                <line x1="50" y1="30" x2="86"  y2="11"/>
+                <line x1="50" y1="30" x2="96"  y2="36"/>
+                <line x1="50" y1="30" x2="90"  y2="58"/>
+                <line x1="50" y1="30" x2="80"  y2="84"/>
+                <line x1="50" y1="30" x2="12"  y2="90"/>
+            </svg>
+
+            <div class="hero-photo">
+                <img src="{% static 'img/accueil-hero.jpg' %}" alt="Une femme songeuse entourée d'icônes de réseaux sociaux" width="736" height="1104" fetchpriority="high">
+            </div>
+
+            <span class="ico round big heart i1" aria-hidden="true"><i class="far fa-heart"></i></span>
+            <span class="ico i2" aria-hidden="true"><i class="far fa-thumbs-up"></i></span>
+            <span class="ico round i3" aria-hidden="true"><i class="far fa-envelope"></i></span>
+            <span class="ico round blue sm i4" aria-hidden="true"><i class="fas fa-music"></i></span>
+            <span class="ico sm i5" aria-hidden="true"><i class="fas fa-at"></i></span>
+            <span class="ico warm i6" aria-hidden="true"><i class="fas fa-camera"></i></span>
+            <span class="ico blue i7" aria-hidden="true"><i class="far fa-comment-dots"></i></span>
+            <span class="ico round sm i8" aria-hidden="true"><i class="far fa-bell"></i></span>
+
+        </div>
+
+    </div>
+
+</section>
+
+<main>
+
+    <!-- ========== COMMENT ÇA MARCHE ========== -->
+    <section class="section">
+        <div class="container">
+
+            <div class="section-heading">
+                <span class="tag">Simple et rapide</span>
+                <h2>Comment ça marche</h2>
+                <p>Rejoindre BrigiChat est simple : en trois étapes, vous êtes prêt à partager et à échanger avec votre communauté.</p>
+            </div>
+
+            <div class="steps">
+
+                <div class="step">
+                    <div class="step-ico"><i class="fas fa-user-plus" aria-hidden="true"></i><b>1</b></div>
+                    <h3>Créez votre compte</h3>
+                    <p>Inscrivez-vous gratuitement et personnalisez votre profil.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-ico"><i class="fas fa-camera-retro" aria-hidden="true"></i><b>2</b></div>
+                    <h3>Partagez vos moments</h3>
+                    <p>Publiez photos, vidéos, stories et reels avec vos proches.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-ico"><i class="fas fa-comments" aria-hidden="true"></i><b>3</b></div>
+                    <h3>Échangez librement</h3>
+                    <p>Réagissez, commentez et discutez en privé avec vos amis.</p>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ========== FONCTIONNALITÉS ========== -->
+    <section class="section features" id="fonctionnalites">
+        <div class="container">
+
+            <div class="section-heading">
+                <span class="tag">Fonctionnalités</span>
+                <h2>Tout ce qu'il faut pour rester connecté</h2>
+                <p>Retrouvez dans un seul espace les fonctionnalités essentielles pour communiquer, partager vos expériences et garder le contact.</p>
+            </div>
+
+            <div class="features-grid">
+
+                <article class="feature-card">
+                    <div class="feature-ico" style="--g:linear-gradient(135deg,#2f7fd1,#4cc9f0)"><i class="fas fa-newspaper" aria-hidden="true"></i></div>
+                    <h3>Publications</h3>
+                    <p>Partagez vos idées, vos photos et vos expériences, et participez aux conversations.</p>
+                    <a href="{% url 'inscription' %}">En savoir plus <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-ico" style="--g:linear-gradient(135deg,#06b58a,#118ab2)"><i class="fas fa-user-group" aria-hidden="true"></i></div>
+                    <h3>Amis et abonnements</h3>
+                    <p>Retrouvez des personnes, suivez leurs actualités et développez votre réseau.</p>
+                    <a href="{% url 'inscription' %}">En savoir plus <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-ico" style="--g:linear-gradient(135deg,#7209b7,#f72585)"><i class="fas fa-film" aria-hidden="true"></i></div>
+                    <h3>Reels et stories</h3>
+                    <p>Découvrez des vidéos courtes et partagez vos instants préférés.</p>
+                    <a href="{% url 'inscription' %}">En savoir plus <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-ico" style="--g:linear-gradient(135deg,#ffb703,#fb8500)"><i class="fas fa-comments" aria-hidden="true"></i></div>
+                    <h3>Messagerie</h3>
+                    <p>Discutez en privé avec vos proches et gardez le fil de vos conversations.</p>
+                    <a href="{% url 'inscription' %}">En savoir plus <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </article>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ========== COMMUNAUTÉ ========== -->
+    <section class="community" id="communaute">
+        <div class="container">
+            <h2>Construisez votre<br>propre communauté</h2>
+            <p>Créez votre compte, retrouvez vos amis et faites vivre vos échanges dès aujourd'hui.</p>
+            <div class="community-actions">
+                <a href="{% url 'inscription' %}" class="btn btn-light">S'inscrire gratuitement</a>
+                <a href="{% url 'connexion' %}" class="btn btn-ghost">Se connecter</a>
+            </div>
+            <a href="{% url 'mot_de_passe_oublie' %}" class="community-link">Mot de passe oublié ?</a>
+        </div>
+    </section>
+
+    <!-- ========== POURQUOI BRIGICHAT ========== -->
+    <section class="section">
+        <div class="container">
+
+            <div class="section-heading">
+                <span class="tag">Pourquoi nous</span>
+                <h2>Explorez BrigiChat</h2>
+            </div>
+
+            <div class="why-grid">
+                <div class="why"><span class="why-ico"><i class="fas fa-people-group" aria-hidden="true"></i></span><div><strong>Communauté</strong><span>Une communauté connectée</span></div></div>
+                <div class="why"><span class="why-ico"><i class="fas fa-comment-dots" aria-hidden="true"></i></span><div><strong>Échanges</strong><span>Des échanges simplifiés</span></div></div>
+                <div class="why"><span class="why-ico"><i class="fas fa-camera" aria-hidden="true"></i></span><div><strong>Moments</strong><span>Vos moments à partager</span></div></div>
+                <div class="why"><span class="why-ico"><i class="fas fa-lock" aria-hidden="true"></i></span><div><strong>Espace personnel</strong><span>Votre profil, vos règles</span></div></div>
+                <div class="why"><span class="why-ico"><i class="fas fa-bell" aria-hidden="true"></i></span><div><strong>Notifications</strong><span>Restez informé</span></div></div>
+                <div class="why"><span class="why-ico"><i class="fas fa-globe" aria-hidden="true"></i></span><div><strong>Partout</strong><span>Sur tous vos écrans</span></div></div>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<!-- ========== PIED DE PAGE ========== -->
+<footer class="footer">
+
+    <div class="container">
+
+        <div class="footer-top">
+
+            <div class="footer-brand">
+                <a href="{% url 'accueil_public' %}" class="logo">
+                    <span class="logo-icon">B</span>
+                    <span>BrigiChat</span>
+                </a>
+                <p>
+                    Un espace pour partager vos moments, découvrir de nouvelles personnes
+                    et garder le contact avec ceux qui comptent.
+                </p>
+            </div>
+
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <a href="{% url 'accueil_public' %}">Accueil</a>
+                <a href="#fonctionnalites">Fonctionnalités</a>
+                <a href="#communaute">Communauté</a>
+            </div>
+
+            <div class="footer-links">
+                <h4>Votre compte</h4>
+                <a href="{% url 'connexion' %}">Se connecter</a>
+                <a href="{% url 'inscription' %}">Créer un compte</a>
+                <a href="{% url 'mot_de_passe_oublie' %}">Mot de passe oublié ?</a>
+            </div>
+
+            <div class="footer-links">
+                <h4>Rejoignez-nous</h4>
+                <a href="{% url 'inscription' %}">Partager un moment</a>
+                <a href="{% url 'connexion' %}">Retrouver mes amis</a>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            <span>© {% now "Y" %} BrigiChat. Tous droits réservés.</span>
+            <a href="{% url 'connexion' %}">Rejoignez-nous <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+
+    </div>
+
+</footer>
+
+<script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

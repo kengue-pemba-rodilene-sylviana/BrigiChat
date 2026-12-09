@@ -1,0 +1,79 @@
+{% extends "comptes/base.html" %}
+{% block title %}Créer un groupe | BrigiChat{% endblock %}
+{% block content %}
+<section class="new-group-page">
+  <h1>Nouveau groupe</h1>
+  <p>Créez un espace de discussion et choisissez ses participants.</p>
+  {% if erreur %}<p class="new-group-error" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="{% url 'conversation_creer_groupe' %}">
+  {% csrf_token %}
+  <label for="groupe-titre">Titre du groupe</label>
+  <input id="groupe-titre" type="text" name="titre" maxlength="150" required>
+
+  <label for="rechercheParticipants">Rechercher des participants</label>
+  <input type="search" id="rechercheParticipants" placeholder="Nom d'utilisateur…">
+  <div id="resultatsRecherche" class="list-group"></div>
+
+  <h2>Participants sélectionnés</h2>
+  <div id="selectionnes" class="list-group"></div>
+
+  <button type="submit">Créer le groupe</button>
+  </form>
+</section>
+
+
+<script>
+const selectionnes = new Set();
+const liste = document.getElementById("selectionnes");
+const resultats = document.getElementById("resultatsRecherche");
+function ajouter(username) {
+  if (selectionnes.has(username)) return;
+  selectionnes.add(username);
+  const el = document.createElement("div");
+  el.className = "list-group-item";
+  const nom = document.createElement("span");
+  nom.textContent = username;
+  const retirer = document.createElement("button");
+  retirer.type = "button";
+  retirer.className = "btn btn-sm btn-outline-danger";
+  retirer.textContent = "Retirer";
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "participants";
+  input.value = username;
+  el.append(nom, retirer, input);
+  retirer.addEventListener("click", () => {
+    selectionnes.delete(username);
+    el.remove();
+  });
+  liste.appendChild(el);
+}
+
+let timer;
+document.getElementById("rechercheParticipants").addEventListener("input", (e) => {
+  clearTimeout(timer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { resultats.innerHTML = ""; return; }
+  timer = setTimeout(async () => {
+    try {
+      const r = await fetch(`/recherche/?q=${encodeURIComponent(q)}`, {
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      if (!r.ok) throw new Error("Recherche impossible.");
+      const data = await r.json();
+      resultats.replaceChildren();
+      (data.results || []).filter(m => !selectionnes.has(m.username)).forEach(m => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "list-group-item list-group-item-action";
+      el.textContent = m.username;
+      el.addEventListener("click", () => ajouter(m.username));
+      resultats.appendChild(el);
+      });
+    } catch (error) {
+      resultats.textContent = error.message;
+    }
+  }, 300);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "noyau/_erreur_base.html" %}
+
+{% block titre %}Requête invalide{% endblock %}
+{% block code %}400{% endblock %}
+{% block titre_visible %}Requête invalide{% endblock %}
+{% block message %}
+  La requête envoyée est incomplète ou mal formée.
+  Rechargez la page et réessayez. Si le problème persiste, revenez à l'accueil.
+{% endblock %}

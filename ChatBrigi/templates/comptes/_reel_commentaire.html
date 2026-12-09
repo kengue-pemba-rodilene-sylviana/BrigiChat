@@ -1,0 +1,72 @@
+<article class="reel-comment{% if commentaire.parent_id %} reel-comment-reply{% endif %}"
+         id="reel-comment-{{ commentaire.id }}"
+         data-comment-id="{{ commentaire.id }}"
+         data-parent-id="{{ commentaire.parent_id|default_if_none:'' }}">
+    <div class="reel-comment-row">
+        {% if commentaire.auteur.photo_profil %}
+            <img class="reel-comment-avatar"
+                 src="{{ MEDIA_URL }}{{ commentaire.auteur.photo_profil }}"
+                 alt="Photo de {{ commentaire.auteur.username }}">
+        {% else %}
+            <span class="reel-comment-avatar reel-comment-avatar-placeholder" aria-hidden="true">
+                {{ commentaire.auteur.username|first|upper }}
+            </span>
+        {% endif %}
+
+        <div class="reel-comment-content">
+            <div class="reel-comment-body">
+                <strong>{{ commentaire.auteur.username }}</strong>
+                <span>{% if commentaire.est_supprime %}Commentaire supprimé{% else %}{{ commentaire.texte }}{% endif %}</span>
+            </div>
+
+            {% if not commentaire.est_supprime %}
+                <div class="reel-comment-actions">
+                    <button type="button"
+                            class="reel-reply-trigger"
+                            data-target="reel-reply-form-{{ commentaire.id }}"
+                            aria-expanded="false">
+                        <i class="fas fa-reply" aria-hidden="true"></i> Répondre
+                    </button>
+                    {% if commentaire.auteur_id == request.user.id %}
+                        <form class="reel-delete-form"
+                              method="post"
+                              action="{% url 'reel_commentaire_supprimer' commentaire.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="reel-delete-button">
+                                <i class="fas fa-trash" aria-hidden="true"></i> Supprimer
+                            </button>
+                            <span class="reel-delete-feedback" role="alert" aria-live="polite"></span>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <form class="reel-reply-form"
+                      id="reel-reply-form-{{ commentaire.id }}"
+                      method="post"
+                      action="{% url 'reel_commenter' reel.id %}"
+                      data-reel-id="{{ reel.id }}"
+                      data-parent-id="{{ commentaire.id }}"
+                      hidden>
+                    {% csrf_token %}
+                    <input type="hidden" name="parent_id" value="{{ commentaire.id }}">
+                    <input type="text"
+                           name="texte"
+                           maxlength="1000"
+                           placeholder="Écrire une réponse..."
+                           aria-label="Écrire une réponse à {{ commentaire.auteur.username }}"
+                           required>
+                    <button type="submit" aria-label="Envoyer la réponse">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                    </button>
+                    <span class="reel-comment-feedback" role="alert" aria-live="polite"></span>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="reel-comment-replies" id="reel-replies-{{ commentaire.id }}">
+        {% for reponse in commentaire.reponses_affichees %}
+            {% include "comptes/_reel_commentaire.html" with commentaire=reponse reel=reel %}
+        {% endfor %}
+    </div>
+</article>

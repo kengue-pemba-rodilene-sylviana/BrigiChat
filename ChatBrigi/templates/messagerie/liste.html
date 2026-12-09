@@ -1,0 +1,116 @@
+{% extends "comptes/base.html" %}
+{% load static %}
+
+{% block title %}Messagerie | BrigiChat{% endblock %}
+
+{% block content %}
+
+
+<div class="messagerie-page" data-current-username="{{ request.user.username }}"
+     data-list-url="{% url 'conversations_liste' %}{% if archivees %}?archives=1{% endif %}">
+    <form id="messagerie-action-csrf" hidden>{% csrf_token %}</form>
+    <header class="messagerie-header">
+        <div>
+            <h1><i class="fas fa-comment-dots" aria-hidden="true"></i> Messagerie</h1>
+            <p>Discutez et restez en contact avec votre communauté.</p>
+        </div>
+        <a href="{% url 'conversation_creer_groupe' %}" class="btn-new-group">
+            <i class="fas fa-users" aria-hidden="true"></i> Nouveau groupe
+        </a>
+    </header>
+
+    <div class="messagerie-container">
+        <aside class="conversations-sidebar">
+            <div class="sidebar-heading">
+                <h2>Conversations</h2>
+                <input type="search" id="conversationSearch" class="search-conversations" placeholder="Rechercher une conversation..." autocomplete="off">
+            </div>
+
+            <div id="conversationList">
+                <nav class="conversation-folders" aria-label="Dossiers de conversations">
+                    <a class="conversation-folder{% if not archivees %} active{% endif %}" href="{% url 'conversations_liste' %}">Principales</a>
+                    <a class="conversation-folder{% if archivees %} active{% endif %}" href="{% url 'conversations_liste' %}?archives=1">Archivées</a>
+                </nav>
+                {% for conv in conversations %}
+                <a href="{% url 'conversation_detail' conv.id %}"
+                   class="conversation-item"
+                   data-search="{{ conv.nom_affiche|default:''|lower }} {{ conv.titre|default:''|lower }}"
+                   data-actions-url="{% url 'conversation_action' conv.id %}"
+                   data-archived="{{ conv.est_archivee|yesno:'true,false' }}"
+                   data-pinned="{{ conv.est_epinglee|yesno:'true,false' }}">
+                    <div class="conversation-avatar">
+                        {% if conv.type == "groupe" %}
+                            <i class="fas fa-users" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="fas fa-user" aria-hidden="true"></i>
+                        {% endif %}
+                    </div>
+                    <div class="conversation-details">
+                        <strong>
+                            {{ conv.nom_affiche|default:"Conversation" }}
+                            {% if conv.est_epinglee or conv.est_archivee %}
+                                <span class="conversation-state">
+                                    {% if conv.est_epinglee %}<i class="fas fa-thumbtack" title="Épinglée" aria-label="Épinglée"></i>{% endif %}
+                                    {% if conv.est_archivee %}<i class="fas fa-box-archive" title="Archivée" aria-label="Archivée"></i>{% endif %}
+                                </span>
+                            {% endif %}
+                        </strong>
+                        <small>
+                            {% if conv.dernier_message %}
+                                {{ conv.dernier_message.contenu|default:"Pièce jointe"|truncatechars:48 }}
+                            {% else %}
+                                Démarrer la discussion
+                            {% endif %}
+                        </small>
+                    </div>
+                    <span class="conversation-date">
+                        {{ conv.date_derniere_activite|date:"d/m H:i" }}
+                        {% if conv.nb_non_lus %}<span class="badge">{{ conv.nb_non_lus }}</span>{% endif %}
+                    </span>
+                </a>
+                {% empty %}
+                <div class="empty-conversations">
+                    <div><i class="fas fa-inbox" aria-hidden="true"></i></div>
+                    <strong>Aucune conversation</strong>
+                    <p>Vos discussions apparaîtront ici.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <main class="conversation-main" id="conversationMain">
+            {% if conversation %}
+                {% include "messagerie/_conversation_panel.html" %}
+            {% else %}
+                <div class="conversation-welcome">
+                    <div class="message-icon"><i class="fas fa-envelope" aria-hidden="true"></i></div>
+                    <h2>Bienvenue dans votre messagerie</h2>
+                    <p>Sélectionnez une conversation dans la liste pour commencer à échanger avec vos contacts.</p>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+</div>
+{% include "messagerie/_appel_overlay.html" %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const search = document.getElementById("conversationSearch");
+    const items = document.querySelectorAll(".conversation-item");
+    if (search) {
+        search.addEventListener("input", function () {
+            const value = this.value.toLowerCase().trim();
+            items.forEach(function (item) {
+                const text = (item.dataset.search || item.textContent).toLowerCase();
+                item.style.display = text.includes(value) ? "flex" : "none";
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/appel.js' %}"></script>
+<script src="{% static 'js/messagerie.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Notifications | BrigiChat{% endblock %}
+
+{% block content %}
+
+
+<div class="notifications-page notifications-account-root">
+    <div class="notifications-header">
+        <div>
+            <h1><i class="fas fa-bell" aria-hidden="true"></i> Notifications</h1>
+            <p>Restez informé de ce qui se passe sur BrigiChat.</p>
+        </div>
+        <form method="post" action="{% url 'notifications_tout_lu' %}">
+            {% csrf_token %}
+            <button class="notification-button" type="submit">Tout marquer comme lu</button>
+        </form>
+    </div>
+
+    <div class="notification-list">
+        {% for notification in page %}
+            <a class="notification-item {% if not notification.lu %}unread{% endif %}"
+               href="{{ notification.lien|default:'#' }}">
+                <div class="notification-avatar">
+                    {% if notification.emetteur and notification.emetteur.photo_profil %}
+                        <img src="{{ MEDIA_URL }}{{ notification.emetteur.photo_profil }}" alt="">
+                    {% else %}
+                        <i class="fas fa-bell" aria-hidden="true"></i>
+                    {% endif %}
+                </div>
+                <div class="notification-text">
+                    <p>{{ notification.message|default:notification }}</p>
+                    <span class="notification-date">{{ notification.date|date:"d/m/Y à H:i" }}</span>
+                    {% if not notification.lu %}
+                        <span class="notification-status"> · Non lue</span>
+                    {% endif %}
+                </div>
+            </a>
+        {% empty %}
+            <div class="notification-empty">
+                <div style="font-size:50px"><i class="fas fa-bell-slash" aria-hidden="true"></i></div>
+                <h2>Aucune notification</h2>
+                <p>Vous êtes à jour ! Vos nouvelles notifications apparaîtront ici.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if page.has_other_pages %}
+    <div style="display:flex;justify-content:center;gap:15px;margin:20px">
+        {% if page.has_previous %}
+            <a href="?page={{ page.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
+        {% endif %}
+        <span style="color:var(--muted)">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+            <a href="?page={{ page.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

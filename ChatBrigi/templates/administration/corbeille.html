@@ -1,0 +1,89 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Corbeille{% endblock %}
+
+{% block contenu %}
+<h1 class="h3 mb-3">Corbeille</h1>
+
+<div class="card">
+  <h2 class="h6 mb-2">Publications supprimées ({{ publications|length }})</h2>
+  <div class="list-group">
+    {% for p in publications %}
+    <div class="list-group-item">
+      <div class="flex-grow">
+        <div class="small muted">{{ p.auteur.username }} — {{ p.date_creation|date:"d/m/Y H:i" }}</div>
+        <div>{{ p.texte|truncatechars:120|default:"(sans texte)" }}</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline-success btn-sm" data-action="restaurer-pub" data-id="{{ p.id }}">Restaurer</button>
+        <button class="btn btn-outline-danger btn-sm" data-action="purger-pub" data-id="{{ p.id }}">Purger</button>
+      </div>
+    </div>
+    {% empty %}
+    <div class="small muted">Aucune publication supprimée.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="h6 mb-2">Commentaires supprimés ({{ commentaires|length }})</h2>
+  <div class="list-group">
+    {% for c in commentaires %}
+    <div class="list-group-item">
+      <div class="flex-grow">
+        <div class="small muted">{{ c.auteur.username }} — {{ c.date_creation|date:"d/m/Y H:i" }}</div>
+        <div>{{ c.texte|truncatechars:120|default:"(supprimé)" }}</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline-success btn-sm" data-action="restaurer-com" data-id="{{ c.id }}">Restaurer</button>
+        <button class="btn btn-outline-danger btn-sm" data-action="purger-com" data-id="{{ c.id }}">Purger</button>
+      </div>
+    </div>
+    {% empty %}
+    <div class="small muted">Aucun commentaire supprimé.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="h6 mb-2">Reels supprimés ({{ reels|length }})</h2>
+  <div class="list-group">
+    {% for r in reels %}
+    <div class="list-group-item">
+      <div class="flex-grow">
+        <div class="small muted">{{ r.auteur.username }} — {{ r.date_creation|date:"d/m/Y H:i" }}</div>
+        <div>{{ r.texte|truncatechars:120|default:"(sans texte)" }}</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline-success btn-sm" data-action="restaurer-reel" data-id="{{ r.id }}">Restaurer</button>
+      </div>
+    </div>
+    {% empty %}
+    <div class="small muted">Aucun reel supprimé.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+const ROUTES = {
+  "restaurer-pub": id => `${PREFIX}/publications/${id}/restaurer/`,
+  "purger-pub":    id => `${PREFIX}/publications/${id}/purger/`,
+  "restaurer-com": id => `${PREFIX}/commentaires/${id}/restaurer/`,
+  "purger-com":    id => `${PREFIX}/commentaires/${id}/purger/`,
+  "restaurer-reel":id => `${PREFIX}/reels/${id}/restaurer/`,
+};
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  if (action.startsWith('purger') && !confirm('Supprimer définitivement ? (irréversible)')) return;
+  try {
+    await adminPost(ROUTES[action](btn.dataset.id));
+    adminToast('Action effectuée.');
+    btn.closest('.list-group-item').remove();
+  } catch (err) { adminToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

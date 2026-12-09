@@ -1,0 +1,64 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Appels{% endblock %}
+
+{% block contenu %}
+<div class="page-head">
+  <h1 class="h3">Appels</h1>
+  <form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Initiateur…" style="min-width:180px">
+    <select name="statut" class="form-control" style="min-width:140px">
+      <option value="">Tous les statuts</option>
+      {% for value, label in statuts %}
+      <option value="{{ value }}" {% if statut == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary">Filtrer</button>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Début</th>
+        <th>Initiateur</th>
+        <th>Type</th>
+        <th>Statut</th>
+        <th>Durée</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in appels %}
+      <tr>
+        <td data-label="Début" class="small muted"><div class="cell">{{ a.date_debut|date:"d/m/Y H:i" }}</div></td>
+        <td data-label="Initiateur" class="fw-semibold"><div class="cell">{{ a.initiateur.username }}</div></td>
+        <td data-label="Type"><div class="cell">{{ a.get_type_display }}</div></td>
+        <td data-label="Statut"><div class="cell">
+          {% if a.statut == 'en_cours' %}<span class="badge badge-success">En cours</span>
+          {% elif a.statut == 'sonne' %}<span class="badge badge-warning">Sonne</span>
+          {% elif a.statut == 'termine' %}<span class="badge badge-primary">Terminé</span>
+          {% elif a.statut == 'manque' %}<span class="badge badge-secondary">Manqué</span>
+          {% elif a.statut == 'refuse' %}<span class="badge badge-danger">Refusé</span>
+          {% else %}<span class="badge badge-secondary">{{ a.get_statut_display }}</span>{% endif %}
+        </div></td>
+        <td data-label="Durée" class="small muted"><div class="cell">{{ a.duree_secondes }} s</div></td>
+        <td data-label="Actions" class="text-end"><div class="cell">
+          <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_appel_detail' a.id %}">Détails</a>
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center muted" style="padding:2rem;">Aucun appel.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<ul class="pagination">
+  {% if page.has_previous %}<li><a href="?q={{ q }}&statut={{ statut }}&page={{ page.previous_page_number }}">&laquo;</a></li>{% endif %}
+  <li class="disabled"><span>{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li><a href="?q={{ q }}&statut={{ statut }}&page={{ page.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fb">
+  <title>{% block titre %}Erreur{% endblock %} — Brigi+ Chat</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
+</head>
+<body class="erreur-page">
+  <button type="button" class="erreur-theme-toggle" id="themeToggle" aria-label="Changer de thème"><span id="themeIcon"><i class="fas fa-moon" aria-hidden="true"></i></span></button>
+  <main class="erreur-shell">
+    <header class="erreur-brand">
+      <span class="logo">Brigi<span class="plus">+</span></span>
+      <span class="slogan">« L'échec est aussi une bénédiction »</span>
+    </header>
+
+    <section class="erreur-carte" role="alert" aria-live="polite">
+      <p class="erreur-code">{% block code %}—{% endblock %}</p>
+      <h1 class="erreur-titre">{% block titre_visible %}{% endblock %}</h1>
+      <p class="erreur-msg">{% block message %}{% endblock %}</p>
+
+      <div class="erreur-actions">
+        <a class="btn primaire" href="/">Retour à l'accueil</a>
+        <a class="btn secondaire" href="/connexion/">Se connecter</a>
+      </div>
+    </section>
+
+    <footer class="erreur-foot">
+      <span>Brigi+ Chat KENGUE PEMBA Rodilène Sylviana</span>
+    </footer>
+  </main>
+  <script>
+    // Suivre le thème clair/sombre de l'utilisateur (cohérence avec le reste de l'app)
+    (function () {
+      var key = 'brigichat-theme';
+      var root = document.documentElement;
+      var toggle = document.getElementById('themeToggle');
+      var icon = document.getElementById('themeIcon');
+
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (theme === 'dark') {
+          icon.innerHTML = '<i class="fas fa-sun" aria-hidden="true"></i>';
+          toggle.setAttribute('aria-label', 'Activer le thème clair');
+        } else {
+          icon.innerHTML = '<i class="fas fa-moon" aria-hidden="true"></i>';
+          toggle.setAttribute('aria-label', 'Activer le thème sombre');
+        }
+      }
+
+      try {
+        var t = localStorage.getItem(key) || 'light';
+        if (t === 'dark' || t === 'light') {
+          applyTheme(t);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          applyTheme('dark');
+        } else {
+          applyTheme('light');
+        }
+      } catch (e) {
+        applyTheme('light');
+      }
+
+      toggle.addEventListener('click', function () {
+        var nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(nextTheme);
+        try {
+          localStorage.setItem(key, nextTheme);
+        } catch (e) {}
+      });
+    })();
+  </script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

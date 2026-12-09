@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Compte suspendu | Brigi+ Chat{% endblock %}
+
+{% block content %}
+
+
+<section class="blocked-page">
+    <div class="blocked-card">
+        <div class="blocked-icon"><i class="fas fa-lock" aria-hidden="true"></i></div>
+        <h1>Compte temporairement bloqué</h1>
+        <p>
+            L'accès à ce compte est actuellement suspendu.
+            Si tu penses qu'il s'agit d'une erreur, contacte l'équipe
+            d'administration de Brigi+ Chat.
+        </p>
+        <a href="{% url 'connexion' %}" class="blocked-button">Retour à la connexion</a>
+        <span class="blocked-help">Brigi+ Chat · Communauté et partage</span>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription — Brigi+ Chat</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
+  
+  
+</head>
+<body class="auth-page">
+<button type="button" class="theme-toggle standalone-theme-toggle" id="themeToggle" aria-label="Activer le thème sombre"><span id="themeIcon"><i class="fas fa-moon" aria-hidden="true"></i></span></button>
+
+<!-- BOUTON DE RETOUR -->
+<a href="{% url 'accueil_public' %}" class="btn-back-home" aria-label="Retour à l'accueil">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+  </svg>
+  Retour
+</a>
+
+<form method="post" action="/inscription/" novalidate>
+  {% csrf_token %}
+  <h1>Créer un compte</h1>
+
+  {% if erreurs.username %}<p class="err">{{ erreurs.username }}</p>{% endif %}
+  <label>Nom d'utilisateur
+    <input name="username" value="{{ data.username|default:'' }}" maxlength="50" required autocomplete="username">
+  </label>
+
+  {% if erreurs.email %}<p class="err">{{ erreurs.email }}</p>{% endif %}
+  <label>E-mail
+    <input type="email" name="email" value="{{ data.email|default:'' }}" maxlength="254" required autocomplete="email">
+  </label>
+
+  {% if erreurs.password %}<p class="err">{{ erreurs.password }}</p>{% endif %}
+  <label>Mot de passe
+    <input type="password" name="password" minlength="8" required autocomplete="new-password">
+  </label>
+
+  {% if erreurs.password2 %}<p class="err">{{ erreurs.password2 }}</p>{% endif %}
+  <label>Confirmation
+    <input type="password" name="password2" minlength="8" required autocomplete="new-password">
+  </label>
+
+  <button type="submit">S'inscrire</button>
+  <p><a href="/connexion/">Déjà un compte ? Se connecter</a></p>
+
+  <hr>
+  <a class="btn-google" href="/connexion/google/">
+    <img src="{% static 'img/google.svg' %}" alt="" width="18" height="18">
+    S'inscrire avec Google
+  </a>
+</form>
+<script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Modifier mon profil | Brigi+ Chat{% endblock %}
+{% block extra_css %}
+
+{% endblock %}
+{% block content %}
+<section class="profile-edit-page">
+    <h1>Modifier mon profil</h1>
+    <p class="profile-edit-intro">Personnalisez les informations visibles sur votre profil.</p>
+    <div class="profile-edit-feedback" id="profile-feedback" role="status" aria-live="polite"></div>
+    <form id="profile-edit-form" class="profile-edit-form" method="post">
+        {% csrf_token %}
+        <label for="bio">Biographie (500 caractères maximum)</label>
+        <textarea id="bio" name="bio" maxlength="500">{{ profil.bio }}</textarea>
+
+        <label for="ville">Ville</label>
+        <input id="ville" name="ville" maxlength="200" value="{{ profil.ville }}">
+
+        <label for="profession">Profession</label>
+        <input id="profession" name="profession" maxlength="200" value="{{ profil.profession }}">
+
+        <label for="centres_interet">Centres d'intérêt</label>
+        <input id="centres_interet" name="centres_interet" maxlength="200" value="{{ profil.centres_interet }}">
+
+        <label for="lien_externe">Lien externe</label>
+        <input id="lien_externe" type="url" name="lien_externe" maxlength="200" value="{{ profil.lien_externe }}" placeholder="https://…">
+
+        <div class="profile-edit-actions">
+            <a class="profile-edit-cancel" href="{% url 'profil' profil.username %}">Annuler</a>
+            <button class="profile-edit-submit" type="submit">
+                <i class="fas fa-floppy-disk" aria-hidden="true"></i> Enregistrer les modifications
+            </button>
+        </div>
+    </form>
+</section>
+<script>
+(() => {
+    const form = document.getElementById('profile-edit-form');
+    const feedback = document.getElementById('profile-feedback');
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        feedback.textContent = '';
+        try {
+            const response = await fetch(window.location.href, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible de modifier le profil.');
+            window.location.href = "{% url 'profil' profil.username %}";
+        } catch (error) {
+            feedback.textContent = error.message;
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

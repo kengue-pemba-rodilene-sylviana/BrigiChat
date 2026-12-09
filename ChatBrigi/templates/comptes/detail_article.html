@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Détail de la publication | BrigiChat{% endblock %}
+
+{% block content %}
+
+
+<div class="article-page">
+    <a href="{% url 'fil' %}" class="article-back"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour au fil d'actualité</a>
+
+    <article class="article-card">
+        <header class="article-header">
+            <h1>{{ article.titre|default:"Publication" }}</h1>
+            <div class="article-meta">
+                {% if article.date_creation %}
+                    Publié le {{ article.date_creation|date:"d/m/Y à H:i" }}
+                {% endif %}
+            </div>
+
+            {% if article.auteur %}
+            <div class="article-author">
+                {% if article.auteur.photo_profil %}
+                    <img class="article-avatar" src="{{ MEDIA_URL }}{{ article.auteur.photo_profil }}" alt="">
+                {% else %}
+                    <div class="article-avatar" style="display:flex;align-items:center;justify-content:center"><i class="fas fa-user" aria-hidden="true"></i></div>
+                {% endif %}
+                <div>
+                    <strong style="color:var(--text)">{{ article.auteur.username }}</strong>
+                    <div class="article-meta">Auteur</div>
+                </div>
+            </div>
+            {% endif %}
+        </header>
+
+        <div class="article-body">{{ article.contenu|default:article.texte|default:"Aucun contenu disponible." }}</div>
+
+        <div class="article-actions">
+            <a href="{% url 'fil' %}" class="article-btn">Voir le fil</a>
+        </div>
+    </article>
+
+    {% if article.commentaires.all %}
+    <section class="article-comments">
+        <h2>Commentaires</h2>
+        {% for commentaire in article.commentaires.all %}
+        <div class="comment-item" id="c{{ commentaire.id }}">
+            <div class="comment-meta">
+                {{ commentaire.auteur.username }}
+                {% if commentaire.date_creation %} · {{ commentaire.date_creation|date:"d/m/Y à H:i" }}{% endif %}
+            </div>
+            {{ commentaire.texte }}
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

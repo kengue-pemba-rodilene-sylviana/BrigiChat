@@ -1,0 +1,91 @@
+{% extends "comptes/base.html" %}
+{% load static %}
+
+{% block title %}Notifications | Brigi+ Chat{% endblock %}
+
+{% block content %}
+
+
+<section class="notifications-page notifications-centre-root">
+    <header class="notifications-header">
+        <div>
+            <h1>Notifications</h1>
+            <p class="notifications-subtitle">Retrouve ici toute ton activité sur Brigi+.</p>
+        </div>
+        <form method="post" action="{% url 'notifications_tout_lu' %}">
+            {% csrf_token %}
+            <button class="notification-button" type="submit">Tout marquer comme lu</button>
+        </form>
+    </header>
+
+    {% if page.object_list %}
+        <div class="notification-list">
+            {% for notification in page %}
+                <article class="notification-item {% if not notification.lu %}unread{% endif %}{% if notification.demande_en_attente %} has-actions{% endif %}">
+                    <a class="notification-open-link notification-link"
+                       href="{{ notification.url_safe }}" data-mark-read-url="{% url 'notifications_lu' notification.id %}">
+                        <div class="notification-avatar">
+                            {% if notification.emetteur and notification.emetteur.photo_profil %}
+                                <img src="{{ MEDIA_URL }}{{ notification.emetteur.photo_profil }}" alt="">
+                            {% else %}
+                                <span><i class="fas fa-bell" aria-hidden="true"></i></span>
+                            {% endif %}
+                        </div>
+                        <div class="notification-content">
+                            <div class="notification-message">
+                                {% if notification.emetteur %}
+                                    <strong>{{ notification.emetteur.username }}</strong>
+                                {% endif %}
+                                {{ notification.message }}
+                            </div>
+                            <div class="notification-date">{{ notification.date|date:"d/m/Y à H:i" }}</div>
+                        </div>
+                        {% if not notification.lu %}
+                            <span class="notification-dot" title="Non lue"></span>
+                        {% endif %}
+                    </a>
+                    {% if notification.demande_en_attente %}
+                        <div class="notification-actions">
+                            <form method="post" action="{% url 'demande_amitie_accepter' notification.id %}">
+                                {% csrf_token %}
+                                <button class="notification-button" type="submit">Accepter</button>
+                            </form>
+                            <form method="post" action="{% url 'demande_amitie_refuser' notification.id %}">
+                                {% csrf_token %}
+                                <button class="notification-button secondary" type="submit">Refuser</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+
+        <nav class="notification-pagination" aria-label="Pagination">
+            {% if page.has_previous %}
+                <a href="?page={{ page.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
+            {% endif %}
+            <span class="notification-date">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}
+                <a href="?page={{ page.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            {% endif %}
+        </nav>
+    {% else %}
+        <div class="notification-empty">
+            <div class="empty-icon"><i class="fas fa-bell" aria-hidden="true"></i></div>
+            <h2>Tout est calme pour le moment</h2>
+            <p>Tu verras tes nouvelles notifications apparaître ici.</p>
+        </div>
+    {% endif %}
+</section>
+<script>
+document.querySelectorAll('.notification-link').forEach(link => link.addEventListener('click', async event => {
+    event.preventDefault();
+    const csrfInput = document.querySelector('form [name="csrfmiddlewaretoken"]');
+    const csrf = csrfInput ? csrfInput.value : '';
+    try {
+        await fetch(link.dataset.markReadUrl, {method:'POST', headers:{'X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'}});
+    } catch (_) {}
+    window.location.assign(link.href);
+}));
+</script>
+{% endblock %}

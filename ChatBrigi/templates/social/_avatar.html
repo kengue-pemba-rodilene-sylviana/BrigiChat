@@ -1,0 +1,9 @@
+{% load static %}
+{% if user.photo_profil %}
+    <img class="feed-avatar{% if size == 'large' %} feed-avatar-large{% endif %}"
+         src="{{ MEDIA_URL }}{{ user.photo_profil }}"
+         alt="Photo de profil de {{ user.username }}">
+{% else %}
+    <div class="feed-avatar{% if size == 'large' %} feed-avatar-large{% endif %} feed-avatar-placeholder"
+         aria-hidden="true">{{ user.username|first|upper }}</div>
+{% endif %}

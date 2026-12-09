@@ -1,0 +1,78 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Reels{% endblock %}
+
+{% block contenu %}
+<div class="page-head">
+  <h1 class="h3">Reels</h1>
+  <form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Texte ou auteur…" style="min-width:220px">
+    <select name="etat" class="form-control" style="min-width:140px">
+      <option value="actifs" {% if etat == 'actifs' %}selected{% endif %}>Actifs</option>
+      <option value="supprimes" {% if etat == 'supprimes' %}selected{% endif %}>Supprimés</option>
+      <option value="tous" {% if etat == 'tous' %}selected{% endif %}>Tous</option>
+    </select>
+    <button class="btn btn-primary">Filtrer</button>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Auteur</th>
+        <th>Texte</th>
+        <th>Date</th>
+        <th>État</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reels %}
+      <tr>
+        <td data-label="Auteur" class="fw-semibold"><div class="cell">{{ r.auteur.username }}</div></td>
+        <td data-label="Texte" class="small muted"><div class="cell">{{ r.texte|truncatechars:120|default:"(sans texte)" }}</div></td>
+        <td data-label="Date" class="small muted"><div class="cell">{{ r.date_creation|date:"d/m/Y H:i" }}</div></td>
+        <td data-label="État"><div class="cell">
+          {% if r.est_actif %}<span class="badge badge-success">Actif</span>
+          {% else %}<span class="badge badge-secondary">Supprimé</span>{% endif %}
+        </div></td>
+        <td data-label="Actions" class="text-end"><div class="cell">
+          <div class="btn-group">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ r.video }}" target="_blank" rel="noopener">Voir</a>
+            {% if r.est_actif %}
+            <button class="btn btn-outline-danger btn-sm" data-action="supprimer" data-id="{{ r.id }}">Supprimer</button>
+            {% endif %}
+          </div>
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center muted" style="padding:2rem;">Aucun reel.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<ul class="pagination">
+  {% if page.has_previous %}<li><a href="?q={{ q }}&etat={{ etat }}&page={{ page.previous_page_number }}">&laquo;</a></li>{% endif %}
+  <li><span>{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li><a href="?q={{ q }}&etat={{ etat }}&page={{ page.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action="supprimer"]');
+  if (!btn) return;
+  if (!confirm('Supprimer ce reel ?')) return;
+  try {
+    await adminPost(`${PREFIX}/reels/${btn.dataset.id}/supprimer/`);
+    adminToast('Reel supprimé.');
+    btn.closest('tr').remove();
+  } catch (err) { adminToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

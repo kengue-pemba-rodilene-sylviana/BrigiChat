@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Profil de {{ profil.username }} | Brigi+ Chat{% endblock %}
+
+{% block content %}
+
+
+<section class="profile-page">
+
+    <div class="profile-card">
+
+        <div class="profile-cover">
+            {% if profil.photo_couverture %}
+                <img src="{{ MEDIA_URL }}{{ profil.photo_couverture }}" alt="Photo de couverture">
+            {% endif %}
+            {% if request.user.id == profil.id and request.user.role == 'client' %}
+                <form class="profile-photo-form profile-cover-photo-form" method="post" enctype="multipart/form-data" action="{% url 'profil_photo_modifier' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="type" value="photo_couverture">
+                    <input class="profile-photo-input" type="file" name="image" id="cover-photo-input" accept="image/jpeg,image/png" required>
+                    <label class="profile-cover-camera" for="cover-photo-input">
+                        <i class="fas fa-camera" aria-hidden="true"></i> Modifier la couverture
+                    </label>
+                    <button class="profile-photo-submit" type="submit" hidden>Enregistrer</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="profile-header">
+
+            <div class="profile-avatar-wrap">
+                {% if profil.photo_profil %}
+                    <img class="profile-avatar"
+                         src="{{ MEDIA_URL }}{{ profil.photo_profil }}"
+                         alt="Photo de {{ profil.username }}">
+                {% else %}
+                    <div class="profile-avatar profile-avatar-placeholder"><i class="fas fa-user" aria-hidden="true"></i></div>
+                {% endif %}
+                {% if request.user.id == profil.id and request.user.role == 'client' %}
+                    <form class="profile-photo-form" method="post" enctype="multipart/form-data" action="{% url 'profil_photo_modifier' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="type" value="photo_profil">
+                        <input class="profile-photo-input" type="file" name="image" id="profile-photo-input" accept="image/jpeg,image/png" required>
+                        <label class="profile-avatar-camera" for="profile-photo-input" title="Changer la photo de profil" aria-label="Changer la photo de profil">
+                            <i class="fas fa-camera" aria-hidden="true"></i>
+                        </label>
+                        <button class="profile-photo-submit" type="submit" hidden>Enregistrer</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="profile-identity">
+                <h1>{{ profil.username }}</h1>
+                <div class="profile-username">@{{ profil.username }} · {% if profil.est_en_ligne %}<span class="presence-online">En ligne</span>{% else %}Dernière activité {{ profil.last_seen|date:"d/m/Y H:i" }}{% endif %}</div>
+
+                {% if profil.bio %}
+                    <p class="profile-bio">{{ profil.bio }}</p>
+                {% else %}
+                    <p class="profile-bio">Bienvenue sur mon profil Brigi+ Chat !</p>
+                {% endif %}
+                {% if request.user.id == profil.id %}
+                    <p class="profile-photo-feedback" id="profile-photo-feedback" role="status" aria-live="polite" hidden></p>
+                {% endif %}
+            </div>
+
+            <div class="profile-actions">
+
+                {% if request.user.id == profil.id and request.user.role == 'client' %}
+                    <a href="{% url 'fil' %}#story-create-button" class="profile-button">
+                        <i class="fas fa-circle-plus" aria-hidden="true"></i> Ajouter à la story
+                    </a>
+                    <a href="{% url 'profil_modifier' %}" class="profile-button profile-edit-button">
+                        <i class="fas fa-pen" aria-hidden="true"></i> Modifier le profil
+                    </a>
+
+                {% elif request.user.role == 'client' %}
+                    <form method="post" action="{% url 'conversation_creer_privee' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="{{ profil.username }}">
+                        <button class="profile-button secondary" type="submit">
+                            <i class="fas fa-envelope" aria-hidden="true"></i> Envoyer un message
+                        </button>
+                    </form>
+
+                    {% if est_abonne %}
+                        <form method="post" action="{% url 'desabonner' profil.username %}">
+                            {% csrf_token %}
+                            <button class="profile-button secondary" type="submit">
+                                <i class="fas fa-user-minus" aria-hidden="true"></i> Se désabonner
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'abonner' profil.username %}">
+                            {% csrf_token %}
+                            <button class="profile-button" type="submit">
+                                <i class="fas fa-user-plus" aria-hidden="true"></i> S'abonner
+                            </button>
+                        </form>
+                    {% endif %}
+
+                    {# --- Bouton Bloquer/Débloquer, HORS de tout autre form --- #}
+                    {% if est_bloque %}
+                        <button class="profile-button secondary" data-action="debloquer" data-username="{{ profil.username }}">
+                            <i class="fas fa-unlock" aria-hidden="true"></i> Débloquer
+                        </button>
+                    {% else %}
+                        <button class="profile-button secondary" data-action="bloquer" data-username="{{ profil.username }}" style="color:#dc2626;">
+                            <i class="fas fa-ban" aria-hidden="true"></i> Bloquer
+                        </button>
+                    {% endif %}
+                {% endif %}
+
+                {% if request.user.id != profil.id %}
+                    <a href="{% url 'fil' %}" class="profile-button secondary">Retour au fil</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <strong>{{ nb_publications }}</strong> Publications
+            </div>
+            <div class="profile-stat">
+                <strong>{{ nb_amis }}</strong> Amis
+            </div>
+            <div class="profile-stat">
+                <strong><a href="{% url 'profil_abonnes' profil.username %}">{{ nb_abonnes }}</a></strong> Abonnés
+            </div>
+            <div class="profile-stat">
+                <strong><a href="{% url 'profil_abonnements' profil.username %}">{{ nb_abonnements }}</a></strong> Abonnements
+            </div>
+        </div>
+
+    </div>
+
+    <nav class="profile-content-tabs" aria-label="Contenu du profil">
+        <a href="#profile-publications">Tout</a>
+        <a href="#profile-photos">Photos</a>
+        <a href="#profile-reels">Reels</a>
+    </nav>
+
+    <div class="profile-info">
+
+        <aside class="profile-info-card">
+            <h2>Informations personnelles</h2>
+
+            <div class="profile-detail">
+                <span class="profile-detail-icon"><i class="fas fa-location-dot" aria-hidden="true"></i></span>
+                <div>
+                    <span class="profile-detail-label">Ville</span>
+                    {{ profil.ville|default:"Non renseignée" }}
+                </div>
+            </div>
+
+            <div class="profile-detail">
+                <span class="profile-detail-icon"><i class="fas fa-briefcase" aria-hidden="true"></i></span>
+                <div>
+                    <span class="profile-detail-label">Profession</span>
+                    {{ profil.profession|default:"Non renseignée" }}
+                </div>
+            </div>
+
+            <div class="profile-detail">
+                <span class="profile-detail-icon"><i class="fas fa-heart" aria-hidden="true"></i></span>
+                <div>
+                    <span class="profile-detail-label">Centres d'intérêt</span>
+                    {{ profil.centres_interet|default:"Non renseignés" }}
+                </div>
+            </div>
+
+            {% if profil.lien_externe %}
+            <div class="profile-detail">
+                <span class="profile-detail-icon"><i class="fas fa-link" aria-hidden="true"></i></span>
+                <div>
+                    <span class="profile-detail-label">Site web</span>
+                    <a href="{{ profil.lien_externe }}" target="_blank" rel="noopener noreferrer">
+                        Visiter le lien
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="profile-detail">
+                <span class="profile-detail-icon"><i class="fas fa-calendar" aria-hidden="true"></i></span>
+                <div>
+                    <span class="profile-detail-label">Membre depuis</span>
+                    {{ profil.date_inscription|date:"d F Y" }}
+                </div>
+            </div>
+        </aside>
+
+        <section class="profile-publications" id="profile-publications">
+            <h2>Publications</h2>
+            <div class="profile-feed">
+                {% for publication in publications %}
+                    <article class="feed-post profile-post">
+                        <header class="feed-post-header">
+                            <a class="feed-author" href="{% url 'profil' username=profil.username %}">
+                                {% include "social/_avatar.html" with user=profil size="normal" %}
+                                <span>
+                                    <strong>{{ profil.username }}</strong>
+                                    <small><time datetime="{{ publication.date_creation|date:'c' }}">{{ publication.date_creation|date:"d/m/Y à H:i" }}</time></small>
+                                </span>
+                            </a>
+                        </header>
+
+                        {% if publication.texte %}
+                            <div class="feed-post-text">{{ publication.texte|linebreaksbr }}</div>
+                        {% endif %}
+
+                        {% with images=publication.images.all %}
+                            {% if images %}
+                                <div class="feed-post-images image-count-{{ images|length }}">
+                                    {% for image in images %}
+                                        <a href="{{ MEDIA_URL }}{{ image.chemin }}" target="_blank" rel="noopener">
+                                            <img src="{{ MEDIA_URL }}{{ image.chemin }}" alt="Image de la publication de {{ profil.username }}" loading="lazy">
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+
+                        {% if publication.videos.all %}
+                            <div class="feed-post-videos">
+                                {% for video in publication.videos.all %}
+                                    <video controls playsinline preload="metadata">
+                                        <source src="{{ MEDIA_URL }}{{ video.chemin }}" type="{{ video.mime }}">
+                                        Votre navigateur ne prend pas en charge la vidéo.
+                                    </video>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <div class="profile-empty"><div class="profile-empty-icon"><i class="fas fa-pen-to-square" aria-hidden="true"></i></div><strong>Aucune publication pour le moment</strong></div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="profile-publications" id="profile-photos">
+            <h2>Photos</h2>
+            <div class="profile-photo-grid">{% for photo in photos %}<a href="{{ MEDIA_URL }}{{ photo.chemin }}" target="_blank" rel="noopener"><img src="{{ MEDIA_URL }}{{ photo.chemin }}" alt="Photo publiée par {{ profil.username }}" loading="lazy"></a>{% empty %}<p class="profile-empty">Aucune photo publiée.</p>{% endfor %}</div>
+        </section>
+
+        <section class="profile-publications" id="profile-reels">
+            <h2>Reels</h2>
+            <div class="profile-reel-grid">{% for reel in reels %}<article><video controls playsinline preload="metadata"><source src="{{ MEDIA_URL }}{{ reel.video }}">Votre navigateur ne prend pas en charge la vidéo.</video>{% if reel.texte %}<p>{{ reel.texte|linebreaksbr }}</p>{% endif %}<small>{{ reel.date_creation|date:"d/m/Y à H:i" }}</small></article>{% empty %}<p class="profile-empty">Aucun Reel publié.</p>{% endfor %}</div>
+        </section>
+
+        <section class="profile-publications" id="profile-stories">
+            <h2>Stories actives</h2>
+            <div class="profile-story-grid">{% for story in stories %}<article><img src="{{ MEDIA_URL }}{{ story.chemin_image }}" alt="Story de {{ profil.username }}" loading="lazy">{% if story.legende %}<p>{{ story.legende }}</p>{% endif %}<small>Expire le {{ story.date_expiration|date:"d/m/Y à H:i" }}</small></article>{% empty %}<p class="profile-empty">Aucune story active.</p>{% endfor %}</div>
+        </section>
+
+    </div>
+
+</section>
+<script>
+document.querySelectorAll('.profile-report-form').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const status=form.querySelector('[role=status]');const button=form.querySelector('button');button.disabled=true;try{const r=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-CSRFToken':form.querySelector('[name=csrfmiddlewaretoken]').value,'X-Requested-With':'XMLHttpRequest'}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Signalement impossible');status.textContent='Signalement envoyé.';form.reset();}catch(err){status.textContent=err.message;}finally{button.disabled=false;}}));
+
+document.querySelectorAll('.profile-photo-form').forEach(form => {
+    const input = form.querySelector('input[type="file"]');
+    input.addEventListener('change', async function () {
+        if (!this.files.length) return;
+        const feedback = document.getElementById('profile-photo-feedback');
+        const button = form.querySelector('.profile-photo-submit');
+        button.disabled = true;
+        if (feedback) {
+            feedback.hidden = true;
+            feedback.textContent = '';
+        }
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-CSRFToken': form.querySelector('[name="csrfmiddlewaretoken"]').value,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible de modifier cette photo.');
+            window.location.reload();
+        } catch (error) {
+            if (feedback) {
+                feedback.textContent = error.message;
+                feedback.hidden = false;
+            }
+            input.value = '';
+        } finally {
+            button.disabled = false;
+        }
+    });
+});
+</script>
+<script>
+document.querySelectorAll('[data-action="bloquer"], [data-action="debloquer"]').forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const action = btn.dataset.action;
+    const url = action === "bloquer"
+      ? `/bloquer/${btn.dataset.username}/`
+      : `/debloquer/${btn.dataset.username}/`;
+    if (!confirm(`Confirmer ${action} ?`)) return;
+    const r = await fetch(url, {
+      method: "POST",
+      headers: {
+        "X-Requested-With": "XMLHttpRequest",
+        "X-CSRFToken": document.cookie.split('; ').find(c => c.startsWith('csrftoken='))?.split('=')[1],
+      },
+    });
+    if (r.ok) location.reload();
+  });
+});
+</script>
+{% endblock %}

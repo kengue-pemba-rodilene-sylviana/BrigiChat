@@ -1,0 +1,18 @@
+<div class="appel-overlay" id="appelOverlay">
+  <div class="appel-entete">
+    <h2 id="appelTitre">Appel</h2>
+    <div class="statut" id="appelStatut">Connexion…</div>
+    <div class="duree" id="appelDuree">00:00</div>
+  </div>
+
+  <div class="appel-videos" id="appelVideos">
+    <video id="appelVideoDistant" autoplay playsinline></video>
+    <video id="appelVideoLocal" class="local" autoplay muted playsinline></video>
+  </div>
+
+  <div class="appel-actions">
+    <button id="appelMicro" title="Couper le micro"><i class="fas fa-microphone" aria-hidden="true"></i></button>
+    <button id="appelCamera" title="Couper la caméra" style="display:none;"><i class="fas fa-video" aria-hidden="true"></i></button>
+    <button id="appelRaccrocher" class="danger" title="Raccrocher"><i class="fas fa-phone-slash" aria-hidden="true"></i></button>
+  </div>
+</div>

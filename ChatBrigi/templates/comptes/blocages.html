@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Utilisateurs bloqués | Brigi+ Chat{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<section class="blocks-page">
+    <header class="blocks-heading">
+        <div>
+            <span class="blocks-eyebrow">CONFIDENTIALITÉ</span>
+            <h1>Utilisateurs bloqués</h1>
+            <p>Les personnes bloquées ne peuvent plus interagir avec vous comme avant. Vous pouvez les débloquer à tout moment.</p>
+        </div>
+        <a class="blocks-back" href="{% url 'parametres' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Paramètres</a>
+    </header>
+
+    <section class="blocks-card" aria-labelledby="blocks-list-title">
+        <div class="blocks-card-heading">
+            <h2 id="blocks-list-title">Votre liste de blocage</h2>
+            <p id="blocks-count">{{ blocages|length }} personne(s)</p>
+        </div>
+        <div id="blocked-users-list">
+            {% for blocage in blocages %}
+                <article class="blocked-user-row" data-blocked-user="{{ blocage.bloque.username }}">
+                    <div class="blocked-avatar">
+                        {% if blocage.bloque.photo_profil %}
+                            <img src="{{ MEDIA_URL }}{{ blocage.bloque.photo_profil }}" alt="Photo de {{ blocage.bloque.username }}">
+                        {% else %}
+                            {{ blocage.bloque.username|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="blocked-user-info">
+                        <a href="{% url 'profil' blocage.bloque.username %}">@{{ blocage.bloque.username }}</a>
+                        <small>Bloqué le {{ blocage.date|date:"d/m/Y à H:i" }}</small>
+                    </div>
+                    <form class="unblock-form" method="post" action="{% url 'debloquer_utilisateur' blocage.bloque.username %}">
+                        {% csrf_token %}
+                        <button class="unblock-button" type="submit">
+                            <i class="fas fa-unlock" aria-hidden="true"></i><span>Débloquer</span>
+                        </button>
+                    </form>
+                </article>
+            {% empty %}
+                <div class="blocks-empty" id="blocks-empty">
+                    <span class="blocks-empty-icon"><i class="fas fa-user-shield" aria-hidden="true"></i></span>
+                    <h2>Aucun utilisateur bloqué</h2>
+                    <p>Les comptes que vous bloquez apparaîtront ici.</p>
+                </div>
+            {% endfor %}
+        </div>
+        <p class="blocks-feedback" id="blocks-feedback" role="status" aria-live="polite"></p>
+    </section>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll(".unblock-form").forEach(form => {
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const row = form.closest(".blocked-user-row");
+        const button = form.querySelector("button");
+        const feedback = document.getElementById("blocks-feedback");
+        button.disabled = true;
+        feedback.textContent = "";
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: {
+                    "X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Impossible de débloquer cet utilisateur.");
+            row.remove();
+            const count = document.querySelectorAll(".blocked-user-row").length;
+            document.getElementById("blocks-count").textContent = `${count} personne(s)`;
+            if (count === 0) {
+                const empty = document.createElement("div");
+                empty.className = "blocks-empty";
+                empty.innerHTML = '<span class="blocks-empty-icon"><i class="fas fa-user-shield" aria-hidden="true"></i></span><h2>Aucun utilisateur bloqué</h2><p>Les comptes que vous bloquez apparaîtront ici.</p>';
+                document.getElementById("blocked-users-list").appendChild(empty);
+            }
+        } catch (error) {
+            feedback.textContent = error.message;
+            button.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

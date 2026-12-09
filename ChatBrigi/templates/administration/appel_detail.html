@@ -1,0 +1,44 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Appel #{{ appel.id }}{% endblock %}
+
+{% block contenu %}
+<a class="back" href="{% url 'admin_appels' %}">← Retour aux appels</a>
+<h1 class="h3 mb-3">Appel #{{ appel.id }}</h1>
+
+<div class="card">
+  <dl class="row small">
+    <dt>Initiateur</dt><dd>{{ appel.initiateur.username }}</dd>
+    <dt>Type</dt><dd>{{ appel.get_type_display }}</dd>
+    <dt>Statut</dt><dd>{{ appel.get_statut_display }}</dd>
+    <dt>Début</dt><dd>{{ appel.date_debut|date:"d/m/Y H:i:s" }}</dd>
+    <dt>Fin</dt><dd>{{ appel.date_fin|date:"d/m/Y H:i:s"|default:"—" }}</dd>
+    <dt>Durée</dt><dd>{{ appel.duree_secondes }} s</dd>
+    <dt>Room ID</dt><dd>{{ appel.room_id|default:"—" }}</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h2 class="h6 mb-2">Participants</h2>
+  <div class="list-group">
+    {% for p in participants %}
+    <div class="list-group-item">
+      <div class="who">
+        <span class="avatar" aria-hidden="true">{{ p.utilisateur.username|first }}</span>
+        <div>
+          <div class="fw-semibold">{{ p.utilisateur.username }}</div>
+          <div class="small muted">
+            Statut : {{ p.get_statut_display }}
+            {% if p.est_initiateur %} — Initiateur{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="small muted">
+        Invité {{ p.date_invitation|date:"H:i:s" }}
+        {% if p.date_connexion %} — Connecté {{ p.date_connexion|date:"H:i:s" }}{% endif %}
+        {% if p.duree_secondes %} — {{ p.duree_secondes }} s{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

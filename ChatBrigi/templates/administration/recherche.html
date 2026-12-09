@@ -1,0 +1,90 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Recherche{% endblock %}
+
+{% block contenu %}
+<h1 class="h3 mb-3">Recherche globale</h1>
+
+<form method="get" class="toolbar mb-4">
+  <input type="search" name="q" value="{{ q }}" class="form-control"
+         placeholder="Nom, email, texte de publication, commentaire, précision de signalement…" autofocus>
+  <button class="btn btn-primary">Rechercher</button>
+</form>
+
+{% if q %}
+  <p class="small muted mb-3">{{ total }} résultat{{ total|pluralize }} pour « {{ q }} »</p>
+
+  {% if resultats.utilisateurs %}
+  <div class="card">
+    <h2 class="h6 mb-2">Utilisateurs ({{ resultats.utilisateurs|length }})</h2>
+    <div class="list-group">
+      {% for u in resultats.utilisateurs %}
+      <div class="list-group-item">
+        <a class="fw-semibold" href="{% url 'admin_utilisateur_detail' u.id %}">{{ u.username }}</a>
+        <span class="small muted">{{ u.email }} — {{ u.get_role_display }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if resultats.publications %}
+  <div class="card">
+    <h2 class="h6 mb-2">Publications ({{ resultats.publications|length }})</h2>
+    <div class="list-group">
+      {% for p in resultats.publications %}
+      <div class="list-group-item">
+        <div class="small muted" style="flex-basis:100%">{{ p.auteur.username }} — {{ p.date_creation|date:"d/m/Y H:i" }}</div>
+        <div>{{ p.texte|truncatechars:160|default:"(sans texte)" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if resultats.commentaires %}
+  <div class="card">
+    <h2 class="h6 mb-2">Commentaires ({{ resultats.commentaires|length }})</h2>
+    <div class="list-group">
+      {% for c in resultats.commentaires %}
+      <div class="list-group-item">
+        <div class="small muted" style="flex-basis:100%">{{ c.auteur.username }} — {{ c.date_creation|date:"d/m/Y H:i" }}</div>
+        <div>{{ c.texte|truncatechars:160 }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if resultats.reels %}
+  <div class="card">
+    <h2 class="h6 mb-2">Reels ({{ resultats.reels|length }})</h2>
+    <div class="list-group">
+      {% for r in resultats.reels %}
+      <div class="list-group-item">
+        <div class="small muted" style="flex-basis:100%">{{ r.auteur.username }} — {{ r.date_creation|date:"d/m/Y H:i" }}</div>
+        <div>{{ r.texte|truncatechars:160|default:"(sans texte)" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if resultats.signalements %}
+  <div class="card">
+    <h2 class="h6 mb-2">Signalements ({{ resultats.signalements|length }})</h2>
+    <div class="list-group">
+      {% for s in resultats.signalements %}
+      <div class="list-group-item">
+        <div class="small muted" style="flex-basis:100%">{{ s.signaleur.username }} — {{ s.date|date:"d/m/Y H:i" }}</div>
+        <div>{{ s.get_motif_display }} — {{ s.precision|truncatechars:120|default:"(sans précision)" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if total == 0 %}
+  <p class="muted">Aucun résultat.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

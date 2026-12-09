@@ -1,0 +1,532 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Brigi Reels | BrigiChat{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<section class="reels-page">
+
+    <div class="reels-heading">
+        <div>
+            <h1><i class="fas fa-film" aria-hidden="true"></i> Brigi Reels</h1>
+            <p>Découvre et partage les vidéos de la communauté.</p>
+        </div>
+        <button type="button"
+                class="reel-create-trigger"
+                id="openReelCreate"
+                aria-label="Publier un Reel"
+                title="Publier un Reel">
+            <i class="fas fa-plus" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="reel-message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <dialog class="reel-create-dialog" id="reelCreateDialog" aria-labelledby="reelCreateTitle">
+        <div class="reel-create">
+            <button type="button" class="reel-create-close" id="closeReelCreate"
+                    aria-label="Fermer">&times;</button>
+            <h3 id="reelCreateTitle">Publier un Reel</h3>
+            <form method="POST"
+                  action="{% url 'reel_creer' %}"
+                  enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="file"
+                       name="video"
+                       accept="video/mp4,video/webm,video/quicktime"
+                       required>
+                <textarea name="texte"
+                          maxlength="2000"
+                          placeholder="Ajoute une description à ta vidéo..."></textarea>
+                <button type="submit" class="reel-submit">Publier la vidéo</button>
+            </form>
+        </div>
+    </dialog>
+
+    <div class="reels-layout">
+
+        <div class="reels-feed">
+
+            {% for reel in reels %}
+                <article class="reel-card" id="reel-{{ reel.id }}">
+
+                    <div class="reel-author">
+                        <div class="reel-avatar">
+                            {% if reel.auteur.photo_profil %}
+                                <img src="{{ MEDIA_URL }}{{ reel.auteur.photo_profil }}"
+                                     alt="Photo de profil">
+                            {% else %}
+                                {{ reel.auteur.username|first|upper }}
+                            {% endif %}
+                        </div>
+
+                        <div class="reel-author-info">
+                            <strong>{{ reel.auteur.username }}</strong>
+                            <small>{{ reel.date_creation|date:"d/m/Y à H:i" }}</small>
+                        </div>
+                    </div>
+
+                    <div class="reel-video-container">
+                        {% if reel.video %}
+                            <video class="reel-video"
+                                   controls
+                                   playsinline
+                                   preload="metadata">
+                                <source src="{{ MEDIA_URL }}{{ reel.video }}">
+                                Ton navigateur ne prend pas en charge la vidéo.
+                            </video>
+                        {% else %}
+                            <p style="color:white;padding:50px;">
+                                Vidéo non disponible
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    {% if reel.texte %}
+                        <div class="reel-description">
+                            {{ reel.texte|linebreaksbr }}
+                        </div>
+                    {% endif %}
+
+                    <div class="reel-actions">
+
+                        <form method="POST"
+                              action="{% url 'reel_liker' reel.id %}"
+                              class="reel-like-form">
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="reel-action reel-like-button {% if reel.id in reels_aimes %}active{% endif %}"
+                                    aria-pressed="{% if reel.id in reels_aimes %}true{% else %}false{% endif %}">
+                                {% if reel.id in reels_aimes %}
+                                    <i class="fas fa-heart" aria-hidden="true"></i>
+                                    <span class="reel-like-label">Je n'aime plus</span>
+                                {% else %}
+                                    <i class="far fa-heart" aria-hidden="true"></i>
+                                    <span class="reel-like-label">J'aime</span>
+                                {% endif %}
+                                <span class="reel-like-count" aria-live="polite">({{ reel.likes.count }})</span>
+                            </button>
+                            <span class="reel-feedback" role="alert" aria-live="polite"></span>
+                        </form>
+
+                        <button type="button"
+                                class="reel-action"
+                                onclick="partagerReel('{{ reel.id }}')">
+                            <i class="fas fa-share-nodes" aria-hidden="true"></i> Partager
+                        </button>
+
+                        <button type="button"
+                                class="reel-action reel-comment-count"
+                                id="reel-comment-count-{{ reel.id }}"
+                                aria-expanded="false"
+                                aria-controls="reel-comment-dialog-{{ reel.id }}">
+                            <i class="fas fa-comment-dots" aria-hidden="true"></i> {{ reel.nb_commentaires }} commentaire(s)
+                        </button>
+                    </div>
+
+                    <dialog class="reel-comments-dialog"
+                            id="reel-comment-dialog-{{ reel.id }}"
+                            aria-labelledby="reel-comment-title-{{ reel.id }}"
+                            data-delete-url-template="{% url 'reel_commentaire_supprimer' 0 %}">
+                        <div class="reel-comments-header">
+                            <h2 id="reel-comment-title-{{ reel.id }}">Commentaires</h2>
+                            <button type="button"
+                                    class="reel-comments-close"
+                                    aria-label="Fermer les commentaires">
+                                <i class="fas fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="reel-comments-list" id="reel-comments-{{ reel.id }}">
+                        {% for commentaire in reel.commentaires_principaux %}
+                            {% include "comptes/_reel_commentaire.html" with commentaire=commentaire reel=reel %}
+                        {% empty %}
+                            <p class="reel-no-comments">Aucun commentaire pour le moment.</p>
+                        {% endfor %}
+                        </div>
+
+                        <form class="reel-root-comment-form"
+                              method="post"
+                              action="{% url 'reel_commenter' reel.id %}"
+                              data-reel-id="{{ reel.id }}">
+                            {% csrf_token %}
+                            <input type="text"
+                                   name="texte"
+                                   maxlength="1000"
+                                   placeholder="Écrire un commentaire..."
+                                   aria-label="Écrire un commentaire"
+                                   required>
+                            <button type="submit" aria-label="Publier le commentaire">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                            </button>
+                            <span class="reel-comment-feedback" role="alert" aria-live="polite"></span>
+                        </form>
+                    </dialog>
+
+                </article>
+
+            {% empty %}
+
+                <div class="reels-empty">
+                    <div style="font-size:48px;"><i class="fas fa-video" aria-hidden="true"></i></div>
+                    <h2>Aucun Reel pour le moment</h2>
+                    <p>Sois le premier à partager une vidéo !</p>
+                </div>
+
+            {% endfor %}
+
+            {% if reels.has_other_pages %}
+                <div style="display:flex;justify-content:center;gap:15px;padding:15px;">
+                    {% if reels.has_previous %}
+                        <a href="?page={{ reels.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
+                    {% endif %}
+
+                    <span style="color:var(--muted);">
+                        Page {{ reels.number }} / {{ reels.paginator.num_pages }}
+                    </span>
+
+                    {% if reels.has_next %}
+                        <a href="?page={{ reels.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+        </div>
+
+        <aside class="reels-sidebar">
+            <h3>À propos des Reels</h3>
+            <p>
+                Les Reels permettent de partager des vidéos courtes,
+                de découvrir des créations et de suivre les moments
+                de la communauté BrigiChat.
+            </p>
+            <p>
+                Publie tes vidéos, partage tes idées et échange
+                avec les autres membres.
+            </p>
+        </aside>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function partagerReel(id) {
+    const url = window.location.origin + "/reels/#reel-" + id;
+
+    if (navigator.share) {
+        navigator.share({
+            title: "Brigi Reels",
+            text: "Découvre ce Reel sur BrigiChat",
+            url: url
+        }).catch(() => {});
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url)
+            .then(() => alert("Lien copié !"))
+            .catch(() => alert("Impossible de copier le lien."));
+    } else {
+        alert(url);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    const createDialog = document.getElementById("reelCreateDialog");
+    const openCreate = document.getElementById("openReelCreate");
+    const closeCreate = document.getElementById("closeReelCreate");
+
+    openCreate.addEventListener("click", function () {
+        createDialog.showModal();
+    });
+
+    closeCreate.addEventListener("click", function () {
+        createDialog.close();
+    });
+
+    const videos = document.querySelectorAll(".reel-video");
+
+    videos.forEach(video => {
+        video.addEventListener("play", function () {
+            videos.forEach(other => {
+                if (other !== video) {
+                    other.pause();
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll(".reel-like-form").forEach(form => {
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const button = form.querySelector(".reel-like-button");
+            const feedback = form.querySelector(".reel-feedback");
+            const icon = button.querySelector("i");
+            button.disabled = true;
+            feedback.textContent = "";
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form),
+                    headers: {"X-Requested-With": "XMLHttpRequest"}
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Impossible de modifier le J'aime.");
+                button.classList.toggle("active", data.aime);
+                button.setAttribute("aria-pressed", String(data.aime));
+                icon.className = data.aime ? "fas fa-heart" : "far fa-heart";
+                button.querySelector(".reel-like-label").textContent = data.aime ? "Je n'aime plus" : "J'aime";
+                button.querySelector(".reel-like-count").textContent = `(${data.nombre_likes})`;
+            } catch (error) {
+                feedback.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+
+    document.querySelectorAll(".reel-comment-count").forEach(button => {
+        button.addEventListener("click", function () {
+            const dialog = document.getElementById(this.getAttribute("aria-controls"));
+            if (!dialog.open) dialog.showModal();
+            this.setAttribute("aria-expanded", "true");
+        });
+    });
+
+    document.querySelectorAll(".reel-comments-dialog").forEach(dialog => {
+        dialog.querySelector(".reel-comments-close").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("close", () => {
+            const button = document.querySelector(`[aria-controls="${dialog.id}"]`);
+            if (button) button.setAttribute("aria-expanded", "false");
+        });
+        dialog.addEventListener("click", event => {
+            if (event.target === dialog) dialog.close();
+        });
+    });
+
+    document.addEventListener("click", event => {
+        const trigger = event.target.closest(".reel-reply-trigger");
+        if (!trigger) return;
+        const form = document.getElementById(trigger.dataset.target);
+        form.hidden = !form.hidden;
+        trigger.setAttribute("aria-expanded", String(!form.hidden));
+        if (!form.hidden) form.querySelector('input[name="texte"]').focus();
+    });
+
+    function createDeleteForm(commentId, dialog, csrfToken) {
+        const form = document.createElement("form");
+        form.className = "reel-delete-form";
+        form.method = "post";
+        form.action = dialog.dataset.deleteUrlTemplate.replace(/\/0\//, `/${commentId}/`);
+
+        const csrf = document.createElement("input");
+        csrf.type = "hidden";
+        csrf.name = "csrfmiddlewaretoken";
+        csrf.value = csrfToken;
+
+        const button = document.createElement("button");
+        button.type = "submit";
+        button.className = "reel-delete-button";
+        const icon = document.createElement("i");
+        icon.className = "fas fa-trash";
+        icon.setAttribute("aria-hidden", "true");
+        button.append(icon, document.createTextNode(" Supprimer"));
+
+        const feedback = document.createElement("span");
+        feedback.className = "reel-delete-feedback";
+        feedback.setAttribute("role", "alert");
+        feedback.setAttribute("aria-live", "polite");
+
+        form.append(csrf, button, feedback);
+        return form;
+    }
+
+    function createReplyForm(data, csrfToken, action) {
+        const form = document.createElement("form");
+        form.className = "reel-reply-form";
+        form.id = `reel-reply-form-${data.id}`;
+        form.method = "post";
+        form.action = action;
+        form.dataset.reelId = data.reel_id;
+        form.dataset.parentId = data.id;
+        form.hidden = true;
+
+        const csrf = document.createElement("input");
+        csrf.type = "hidden";
+        csrf.name = "csrfmiddlewaretoken";
+        csrf.value = csrfToken;
+        const parent = document.createElement("input");
+        parent.type = "hidden";
+        parent.name = "parent_id";
+        parent.value = data.id;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.name = "texte";
+        input.maxLength = 1000;
+        input.placeholder = "Écrire une réponse...";
+        input.required = true;
+        const button = document.createElement("button");
+        button.type = "submit";
+        button.setAttribute("aria-label", "Envoyer la réponse");
+        const icon = document.createElement("i");
+        icon.className = "fas fa-paper-plane";
+        icon.setAttribute("aria-hidden", "true");
+        button.append(icon);
+        const feedback = document.createElement("span");
+        feedback.className = "reel-comment-feedback";
+        feedback.setAttribute("role", "alert");
+        feedback.setAttribute("aria-live", "polite");
+        form.append(csrf, parent, input, button, feedback);
+        return form;
+    }
+
+    function createReelCommentNode(data, dialog, csrfToken, replyAction) {
+        const comment = document.createElement("article");
+        comment.className = `reel-comment${data.parent_id ? " reel-comment-reply" : ""}`;
+        comment.id = `reel-comment-${data.id}`;
+        comment.dataset.commentId = data.id;
+        comment.dataset.parentId = data.parent_id || "";
+
+        const row = document.createElement("div");
+        row.className = "reel-comment-row";
+        let avatar;
+        if (data.photo_profil) {
+            avatar = document.createElement("img");
+            avatar.src = data.photo_profil;
+            avatar.alt = `Photo de ${data.auteur}`;
+        } else {
+            avatar = document.createElement("span");
+            avatar.textContent = data.auteur.charAt(0).toUpperCase();
+            avatar.setAttribute("aria-hidden", "true");
+        }
+        avatar.classList.add("reel-comment-avatar");
+        if (avatar.tagName === "SPAN") avatar.classList.add("reel-comment-avatar-placeholder");
+        const body = document.createElement("div");
+        body.className = "reel-comment-content";
+        const textBody = document.createElement("div");
+        textBody.className = "reel-comment-body";
+        const author = document.createElement("strong");
+        author.textContent = data.auteur;
+        const text = document.createElement("span");
+        text.textContent = data.texte;
+        textBody.append(author, text);
+        const actions = document.createElement("div");
+        actions.className = "reel-comment-actions";
+        const reply = document.createElement("button");
+        reply.type = "button";
+        reply.className = "reel-reply-trigger";
+        reply.dataset.target = `reel-reply-form-${data.id}`;
+        reply.setAttribute("aria-expanded", "false");
+        const replyIcon = document.createElement("i");
+        replyIcon.className = "fas fa-reply";
+        replyIcon.setAttribute("aria-hidden", "true");
+        reply.append(replyIcon, document.createTextNode(" Répondre"));
+        actions.append(reply);
+        if (data.own) actions.append(createDeleteForm(data.id, dialog, csrfToken));
+        body.append(textBody, actions, createReplyForm(data, csrfToken, replyAction));
+        row.append(avatar, body);
+        comment.append(row);
+        const replies = document.createElement("div");
+        replies.className = "reel-comment-replies";
+        replies.id = `reel-replies-${data.id}`;
+        comment.append(replies);
+        return comment;
+    }
+
+    function updateReelCommentCount(reelId, total) {
+        const count = document.getElementById(`reel-comment-count-${reelId}`);
+        const icon = document.createElement("i");
+        icon.className = "fas fa-comment-dots";
+        icon.setAttribute("aria-hidden", "true");
+        count.replaceChildren(icon, document.createTextNode(` ${total} commentaire(s)`));
+    }
+
+    document.addEventListener("submit", async event => {
+        const form = event.target;
+        if (!form.matches(".reel-reply-form, .reel-root-comment-form")) return;
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        const feedback = form.querySelector(".reel-comment-feedback");
+        const input = form.querySelector('input[name="texte"]');
+        const reelId = form.dataset.reelId;
+        const dialog = form.closest(".reel-comments-dialog");
+        button.disabled = true;
+        feedback.textContent = "";
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: {"X-Requested-With": "XMLHttpRequest"}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || data.error || "Impossible d'envoyer le commentaire.");
+            const csrfToken = form.querySelector('[name="csrfmiddlewaretoken"]').value;
+            const target = data.parent_id
+                ? document.getElementById(`reel-replies-${data.parent_id}`)
+                : dialog.querySelector(".reel-comments-list");
+            dialog.querySelector(".reel-no-comments")?.remove();
+            target.append(createReelCommentNode(data, dialog, csrfToken, form.action));
+            updateReelCommentCount(reelId, data.total);
+            input.value = "";
+            if (form.classList.contains("reel-reply-form")) {
+                form.hidden = true;
+                document.querySelector(`[data-target="${form.id}"]`)?.setAttribute("aria-expanded", "false");
+            }
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    document.addEventListener("submit", async event => {
+        const form = event.target;
+        if (!form.matches(".reel-delete-form")) return;
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        const feedback = form.querySelector(".reel-delete-feedback");
+        const dialog = form.closest(".reel-comments-dialog");
+        const reelId = form.closest(".reel-card").id.replace("reel-", "");
+        button.disabled = true;
+        feedback.textContent = "";
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: {"X-Requested-With": "XMLHttpRequest"}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Impossible de supprimer le commentaire.");
+            const comment = document.getElementById(`reel-comment-${data.id}`);
+            if (data.conserve_pour_reponses) {
+                comment.querySelector(".reel-comment-body span").textContent = "Commentaire supprimé";
+                comment.querySelector(".reel-comment-actions")?.remove();
+                comment.querySelector(".reel-reply-form")?.remove();
+            } else {
+                comment.remove();
+            }
+            (data.commentaires_purges || []).forEach(id => document.getElementById(`reel-comment-${id}`)?.remove());
+            if (!dialog.querySelector(".reel-comments-list .reel-comment")) {
+                const empty = document.createElement("p");
+                empty.className = "reel-no-comments";
+                empty.textContent = "Aucun commentaire pour le moment.";
+                dialog.querySelector(".reel-comments-list").append(empty);
+            }
+            updateReelCommentCount(reelId, data.total);
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

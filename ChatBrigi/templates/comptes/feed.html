@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Fil d'actualité | BrigiChat{% endblock %}
+
+{% block content %}
+
+
+<div class="feed-layout">
+<div class="feed-container">
+    <div class="feed-header">
+        <div>
+            <h1>Fil d'actualité</h1>
+            <p style="color:var(--muted)">Les dernières publications de votre communauté.</p>
+        </div>
+    </div>
+
+    <a href="{% url 'fil' %}" class="feed-create"><i class="fas fa-pen" aria-hidden="true"></i> Découvrez les publications de BrigiChat</a>
+
+    {% for publication in page %}
+    <article class="feed-card">
+        <div class="feed-author">
+            {% if publication.auteur.photo_profil %}
+                <img class="feed-avatar" src="{{ MEDIA_URL }}{{ publication.auteur.photo_profil }}" alt="">
+            {% else %}
+                <div class="feed-avatar" style="display:flex;align-items:center;justify-content:center"><i class="fas fa-user" aria-hidden="true"></i></div>
+            {% endif %}
+            <div>
+                <strong>{{ publication.auteur.username }}</strong>
+                <span class="feed-date">{{ publication.date_creation|date:"d/m/Y à H:i" }}</span>
+            </div>
+        </div>
+
+        <div class="feed-text">{{ publication.texte }}</div>
+
+        {% if publication.images.all %}
+        <div class="feed-images">
+            {% for image in publication.images.all %}
+                <img src="{{ MEDIA_URL }}{{ image.chemin }}" alt="Image de publication">
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if publication.videos.all %}
+        <div class="feed-post-videos">
+            {% for video in publication.videos.all %}
+                <video controls playsinline preload="metadata">
+                    <source src="{{ MEDIA_URL }}{{ video.chemin }}" type="{{ video.mime }}">
+                    Votre navigateur ne prend pas en charge la vidéo.
+                </video>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="feed-stats">
+            {{ publication.likes.count }} réaction(s) · {{ publication.commentaires.count }} commentaire(s)
+        </div>
+
+        <div class="feed-actions">
+            <form method="post" action="{% url 'publication_liker' publication.id %}">
+                {% csrf_token %}
+                <button type="submit"><i class="fas fa-thumbs-up" aria-hidden="true"></i> J'aime</button>
+            </form>
+            <a href="{% url 'fil' %}#publication-{{ publication.id }}"><i class="fas fa-comment-dots" aria-hidden="true"></i> Commenter</a>
+        </div>
+    </article>
+    {% empty %}
+    <div class="feed-empty">
+        <div style="font-size:45px"><i class="fas fa-newspaper" aria-hidden="true"></i></div>
+        <h2>Aucune publication pour le moment</h2>
+        <p>Les nouvelles publications apparaîtront ici.</p>
+    </div>
+    {% endfor %}
+
+    {% if page.has_other_pages %}
+    <nav style="display:flex;justify-content:center;gap:15px;margin:25px 0">
+        {% if page.has_previous %}
+            <a class="feed-actions" href="?page={{ page.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
+        {% endif %}
+        <span style="color:var(--muted);padding:10px">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+            <a class="feed-actions" href="?page={{ page.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </nav>
+    {% endif %}
+</div>
+
+<aside class="feed-aside" aria-label="Raccourcis">
+    <h2>Explorer</h2>
+    <div class="explore-grid">
+        <a class="explore-item blue" href="{% url 'reels' %}"><i class="fas fa-film" aria-hidden="true"></i><span>Reels</span></a>
+        <a class="explore-item pink" href="{% url 'amis' %}"><i class="fas fa-user-group" aria-hidden="true"></i><span>Amis</span></a>
+        <a class="explore-item cream" href="{% url 'conversations_liste' %}"><i class="fas fa-comment-dots" aria-hidden="true"></i><span>Messages</span></a>
+        <a class="explore-item violet" href="{% url 'parametres' %}"><i class="fas fa-gear" aria-hidden="true"></i><span>Réglages</span></a>
+    </div>
+</aside>
+</div>
+{% endblock %}

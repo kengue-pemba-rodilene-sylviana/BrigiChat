@@ -1,0 +1,86 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Tableau de bord{% endblock %}
+
+{% block contenu %}
+<section class="hero">
+  <div class="page-head">
+    <div>
+      <h1 class="h3">Tableau de bord</h1>
+      <p class="muted mb-0 mt-1">Vue d'ensemble de la plateforme</p>
+    </div>
+    <div class="toolbar">
+      <form method="post" action="{% url 'admin_export_users' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit"><i class="fas fa-download" aria-hidden="true"></i> Export utilisateurs</button>
+      </form>
+      <form method="post" action="{% url 'admin_export_pubs' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit"><i class="fas fa-download" aria-hidden="true"></i> Export publications</button>
+      </form>
+    </div>
+  </div>
+
+  <h2 class="h6 mb-3"><i class="fas fa-bell" aria-hidden="true"></i> À suivre</h2>
+  <div class="row">
+    <a class="col tile" href="{% url 'admin_signalements' %}">
+      <div class="tile-title">Signalements en attente</div>
+      <div class="tile-value">{{ stats.signalements_en_attente }}</div>
+      <div class="tile-link">Traiter <i class="fas fa-arrow-right" aria-hidden="true"></i></div>
+    </a>
+    <a class="col tile peach" href="{% url 'admin_utilisateurs' %}">
+      <div class="tile-title">Utilisateurs</div>
+      <div class="tile-value">{{ stats.utilisateurs }}</div>
+      <div class="tile-link">Gérer <i class="fas fa-arrow-right" aria-hidden="true"></i></div>
+    </a>
+  </div>
+</section>
+
+<h2 class="h6 mb-3"><i class="fas fa-thumbtack" aria-hidden="true"></i> Accès rapides</h2>
+<div class="shortcuts">
+  <a class="shortcut" href="{% url 'admin_statistiques' %}"><span style="background:#f7ecc2"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>Statistiques</a>
+  <a class="shortcut" href="{% url 'admin_reels' %}"><span style="background:#b9a4f5"><i class="fas fa-film" aria-hidden="true"></i></span>Reels</a>
+  <a class="shortcut" href="{% url 'admin_stories' %}"><span style="background:#eab0e3"><i class="fas fa-camera" aria-hidden="true"></i></span>Stories</a>
+  <a class="shortcut" href="{% url 'admin_appels' %}"><span style="background:#f0897c"><i class="fas fa-phone" aria-hidden="true"></i></span>Appels</a>
+  <a class="shortcut" href="{% url 'admin_messages_signales' %}"><span style="background:#fae0d1"><i class="fas fa-comment-dots" aria-hidden="true"></i></span>Messages</a>
+  <a class="shortcut" href="{% url 'admin_corbeille' %}"><span style="background:#c9c9ce"><i class="fas fa-trash-can" aria-hidden="true"></i></span>Corbeille</a>
+</div>
+
+<h2 class="h6 mb-3"><i class="fas fa-chart-column" aria-hidden="true"></i> Activité</h2>
+<div class="row">
+  <div class="col"><div class="card h-100">
+    <div class="stat-label">Publications</div>
+    <div class="stat-line"><span class="dot-icon "><i class="fas fa-newspaper" aria-hidden="true"></i></span><span class="stat-value">{{ stats.publications }}</span></div>
+  </div></div>
+  <div class="col"><div class="card h-100">
+    <div class="stat-label">Commentaires</div>
+    <div class="stat-line"><span class="dot-icon salmon"><i class="fas fa-comment" aria-hidden="true"></i></span><span class="stat-value">{{ stats.commentaires }}</span></div>
+  </div></div>
+  <div class="col"><div class="card h-100">
+    <div class="stat-label">Likes</div>
+    <div class="stat-line"><span class="dot-icon peach"><i class="fas fa-heart" aria-hidden="true"></i></span><span class="stat-value">{{ stats.likes }}</span></div>
+  </div></div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  .hero { background:var(--panel); border-radius:1.25rem; padding:1.5rem; margin-bottom:1.75rem; }
+  .hero .toolbar { background:var(--bg); }
+  .tile { display:block; background:#fff; color:var(--ink); border-radius:.7rem; padding:1.1rem 1.25rem; }
+  .tile.peach { background:var(--peach); }
+  .tile:hover { text-decoration:none; filter:brightness(.95); }
+  .tile-title { font-weight:600; padding-bottom:.75rem; border-bottom:1px solid rgba(0,0,0,.1); }
+  .tile-value { font-size:2rem; font-weight:600; margin:.6rem 0 .1rem; }
+  .tile-link { font-size:.82rem; color:#5f5a5a; }
+  .shortcuts { display:flex; gap:1.5rem; overflow-x:auto; padding:.25rem .25rem .75rem; margin-bottom:1.25rem; }
+  .shortcut { display:flex; flex-direction:column; align-items:center; gap:.45rem; color:var(--muted); font-size:.78rem; flex-shrink:0; }
+  .shortcut span { width:68px; height:68px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    color:var(--ink); font-size:1.25rem; box-shadow:0 0 0 3px var(--bg), 0 0 0 6px #2c2c31; margin:.35rem; }
+  .shortcut:hover { color:#fff; text-decoration:none; }
+  @media (max-width:720px) {
+    .hero { padding:1.1rem; }
+    .hero .toolbar form { flex:1 1 100%; }
+    .hero .toolbar .btn { width:100%; }
+  }
+</style>
+{% endblock %}

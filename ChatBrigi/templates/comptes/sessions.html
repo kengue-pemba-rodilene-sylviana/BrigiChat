@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Sessions actives | Brigi+ Chat{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<section class="sessions-page">
+    <h1>Sessions actives</h1>
+    <p class="sessions-intro">Consultez les connexions associées à votre compte et déconnectez tout appareil que vous ne reconnaissez pas.</p>
+    <section class="sessions-card" aria-labelledby="sessions-title">
+        <div class="sessions-card-heading">
+            <h2 id="sessions-title">Appareils connectés</h2>
+            <p>{{ sessions|length }} session(s) active(s)</p>
+        </div>
+        <div id="sessions-list">
+            {% for session in sessions %}
+                <article class="session-row">
+                    <span class="session-icon"><i class="fas fa-desktop" aria-hidden="true"></i></span>
+                    <div class="session-info">
+                        <strong>Session {{ session.session_key|slice:":12" }}… {% if session.current %}<span class="session-current">Session actuelle</span>{% endif %}</strong>
+                        <small>Expire le {{ session.expire_date|date:"d/m/Y à H:i" }}</small>
+                    </div>
+                    {% if not session.current %}
+                        <form class="session-revoke-form" method="post" action="{% url 'deconnecter_session' session.session_key %}">
+                            {% csrf_token %}
+                            <button class="session-revoke-button" type="submit"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Déconnecter</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="sessions-empty">Aucune session active trouvée.</p>
+            {% endfor %}
+        </div>
+        <p id="sessions-feedback" class="sessions-feedback" role="status" aria-live="polite"></p>
+    </section>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll(".session-revoke-form").forEach(form => {
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!window.confirm("Déconnecter cette session ?")) return;
+        const button = form.querySelector("button");
+        const feedback = document.getElementById("sessions-feedback");
+        button.disabled = true;
+        feedback.textContent = "";
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: {
+                    "X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Impossible de déconnecter cette session.");
+            form.closest(".session-row").remove();
+        } catch (error) {
+            feedback.textContent = error.message;
+            button.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

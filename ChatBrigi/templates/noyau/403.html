@@ -1,0 +1,9 @@
+{% extends "noyau/_erreur_base.html" %}
+
+{% block titre %}Accès refusé{% endblock %}
+{% block code %}403{% endblock %}
+{% block titre_visible %}Accès refusé{% endblock %}
+{% block message %}
+  Vous n'avez pas les droits nécessaires pour accéder à cette ressource.
+  Si vous pensez qu'il s'agit d'une erreur, reconnectez-vous puis réessayez.
+{% endblock %}

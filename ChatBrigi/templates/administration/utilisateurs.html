@@ -1,0 +1,139 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Utilisateurs{% endblock %}
+
+{% block contenu %}
+<div class="page-head">
+  <h1 class="h3">Utilisateurs</h1>
+  <form class="toolbar" method="get">
+    <input type="search" name="q" value="{{ q }}" class="form-control"
+           placeholder="Nom ou e-mail…" style="min-width:200px">
+    <select name="role" class="form-control" style="min-width:140px">
+      <option value="">Tous les rôles</option>
+      {% for value, label in roles %}
+      <option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="statut" class="form-control" style="min-width:140px">
+      <option value="">Tous les statuts</option>
+      <option value="actif" {% if statut == 'actif' %}selected{% endif %}>Actif</option>
+      <option value="bloque" {% if statut == 'bloque' %}selected{% endif %}>Bloqué</option>
+      <option value="inactif" {% if statut == 'inactif' %}selected{% endif %}>Inactif</option>
+    </select>
+    <label class="check small muted">
+      <input type="checkbox" name="online" value="1" {% if online == '1' %}checked{% endif %}>
+      En ligne
+    </label>
+    <button class="btn btn-primary btn-sm" type="submit">Filtrer</button>
+    {% if q or role or statut or online %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_utilisateurs' %}">Réinitialiser</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Utilisateur</th>
+        <th>E-mail</th>
+        <th>Rôle</th>
+        <th>Inscription</th>
+        <th>Statut</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in utilisateurs %}
+      <tr>
+        <td data-label="Utilisateur"><div class="cell">
+          <span class="who"><span class="avatar" aria-hidden="true">{{ u.username|first }}</span>
+          <a class="fw-semibold" href="{% url 'admin_utilisateur_detail' u.id %}">
+            {{ u.username }}
+          </a></span>
+          {% if u.id == request.user.id %}<span class="badge badge-soft ms-1">moi</span>{% endif %}
+        </div></td>
+        <td data-label="E-mail" class="small muted"><div class="cell">{{ u.email }}</div></td>
+        <td data-label="Rôle"><div class="cell">
+          {% if u.role == 'admin' %}<span class="badge badge-danger">Admin</span>
+          {% elif u.role == 'client' %}<span class="badge badge-primary">Client</span>
+          {% else %}<span class="badge badge-secondary">Visiteur</span>{% endif %}
+        </div></td>
+        <td data-label="Inscription" class="small muted"><div class="cell">{{ u.date_inscription|date:"d/m/Y" }}</div></td>
+        <td data-label="Statut"><div class="cell">
+          {% if u.is_blocked %}<span class="badge badge-warning">Bloqué</span>
+          {% elif not u.is_active %}<span class="badge badge-secondary">Inactif</span>
+          {% else %}<span class="badge badge-success">Actif</span>{% endif %}
+        </div></td>
+        <td data-label="Actions" class="text-end"><div class="cell">
+          <div class="btn-group" role="group">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_utilisateur_detail' u.id %}" title="Détails"><i class="fas fa-eye" aria-hidden="true"></i></a>
+            {% if u.is_blocked %}
+              <button class="btn btn-outline-success btn-sm" data-action="debloquer" data-id="{{ u.id }}" title="Débloquer"><i class="fas fa-lock-open" aria-hidden="true"></i></button>
+            {% else %}
+              <button class="btn btn-outline-warning btn-sm" data-action="bloquer" data-id="{{ u.id }}" title="Bloquer"
+                      {% if u.id == request.user.id %}disabled{% endif %}><i class="fas fa-lock" aria-hidden="true"></i></button>
+            {% endif %}
+            {% if u.role != 'admin' %}
+              <button class="btn btn-outline-primary btn-sm" data-action="promouvoir" data-id="{{ u.id }}" title="Promouvoir administrateur"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+            {% endif %}
+            <button class="btn btn-outline-danger btn-sm" data-action="supprimer" data-id="{{ u.id }}" title="Supprimer"
+                    {% if u.id == request.user.id %}disabled{% endif %}><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+          </div>
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center muted" style="padding:2rem;">Aucun utilisateur trouvé.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<ul class="pagination">
+  {% if page.has_previous %}
+    <li><a href="?q={{ q }}&role={{ role }}&statut={{ statut }}&online={{ online }}&page={{ page.previous_page_number }}">&laquo;</a></li>
+  {% else %}
+    <li class="disabled"><span>&laquo;</span></li>
+  {% endif %}
+  <li class="disabled"><span>Page {{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}
+    <li><a href="?q={{ q }}&role={{ role }}&statut={{ statut }}&online={{ online }}&page={{ page.next_page_number }}">&raquo;</a></li>
+  {% else %}
+    <li class="disabled"><span>&raquo;</span></li>
+  {% endif %}
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ADMIN_PREFIX calculé depuis Django → aucun risque de divergence avec settings.BRIGI_ADMIN_PATH
+const ADMIN_PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+const ROUTES = {
+  bloquer:    id => `${ADMIN_PREFIX}/utilisateurs/${id}/bloquer/`,
+  debloquer:  id => `${ADMIN_PREFIX}/utilisateurs/${id}/debloquer/`,
+  promouvoir: id => `${ADMIN_PREFIX}/utilisateurs/${id}/promouvoir/`,
+  supprimer:  id => `${ADMIN_PREFIX}/utilisateurs/${id}/supprimer/`,
+};
+const MESSAGES = {
+  bloquer:    "Bloquer cet utilisateur ?",
+  debloquer:  "Débloquer cet utilisateur ?",
+  promouvoir: "Promouvoir cet utilisateur administrateur ?",
+  supprimer:  "Supprimer définitivement cet utilisateur ?",
+};
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn || btn.disabled) return;
+  const { action, id } = btn.dataset;
+  if (!confirm(MESSAGES[action] || "Confirmer ?")) return;
+  try {
+    await adminPost(ROUTES[action](id));
+    adminToast('Action effectuée.');
+    setTimeout(() => location.reload(), 400);
+  } catch (err) {
+    adminToast(err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

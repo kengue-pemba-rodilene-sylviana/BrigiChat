@@ -1,0 +1,1346 @@
+{% extends "comptes/base.html" %}
+{% load static %}
+
+{% block title %}Fil d'actualité | Brigi+ Chat{% endblock %}
+
+{% block content %}
+<div class="feed-page">
+
+    <aside class="feed-sidebar feed-sidebar-left">
+        <div class="feed-profile-card">
+            <div class="feed-cover"></div>
+            <div class="feed-profile-info">
+                {% include "social/_avatar.html" with user=request.user size="large" %}
+                <h3>{{ request.user.username }}</h3>
+                <p>{{ request.user.bio|default:"Bienvenue sur Brigi+ Chat !" }}</p>
+                <a href="{% url 'profil' username=request.user.username %}" class="feed-profile-link">Voir mon profil</a>
+            </div>
+        </div>
+
+        <nav class="feed-menu" aria-label="Navigation principale">
+            <a href="{% url 'fil' %}" class="feed-menu-item active" aria-current="page">
+                <span aria-hidden="true"><i class="fas fa-house" aria-hidden="true"></i></span> Fil d'actualité
+            </a>
+            <a href="{% url 'profil' username=request.user.username %}" class="feed-menu-item">
+                <span aria-hidden="true"><i class="fas fa-user" aria-hidden="true"></i></span> Mon profil
+            </a>
+            <a href="{% url 'blocages_liste' %}" class="feed-menu-item">
+                <span aria-hidden="true"><i class="fas fa-ban" aria-hidden="true"></i></span> Blocages
+            </a>
+            <a href="{% url 'parametres' %}" class="feed-menu-item">
+                <span aria-hidden="true"><i class="fas fa-gear" aria-hidden="true"></i></span> Paramètres
+            </a>
+        </nav>
+    </aside>
+
+    <main class="feed-main">
+
+        <header class="feed-heading">
+            <div>
+                <span class="feed-eyebrow">VOTRE COMMUNAUTÉ</span>
+                <h1>Fil d'actualité</h1>
+                <p>Découvrez les dernières nouvelles de votre communauté.</p>
+            </div>
+            <a href="#publication-form" class="feed-create-shortcut">＋ Publier</a>
+        </header>
+
+        <!-- STORIES -->
+        <section class="feed-section" aria-labelledby="stories-title">
+            <div class="feed-section-heading">
+                <div>
+                    <h2 id="stories-title">Stories</h2>
+                    <p>Les moments partagés par votre communauté</p>
+                </div>
+            </div>
+
+            <div class="feed-stories" id="feed-stories">
+                <button type="button" class="feed-story feed-story-create" id="story-create-button">
+                    {% if request.user.photo_profil %}
+                        <img class="feed-story-profile-image" src="{{ MEDIA_URL }}{{ request.user.photo_profil }}" alt="">
+                    {% else %}
+                        <span class="feed-story-profile-placeholder" aria-hidden="true">{{ request.user.username|first|upper }}</span>
+                    {% endif %}
+                    <span class="feed-story-plus" aria-hidden="true">＋</span>
+                    <span>Ajouter à la story</span>
+                </button>
+                <div class="feed-story-loading" role="status">Chargement des stories...</div>
+            </div>
+
+            <!-- Formulaire story en modale pour saisir la légende -->
+            <div class="feed-story-form-modal feed-hidden" id="story-form-modal" role="dialog" aria-modal="true" aria-labelledby="story-form-title">
+                <div class="feed-story-form-box">
+                    <button type="button" class="feed-story-form-close" id="story-cancel" aria-label="Fermer"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    <h3 id="story-form-title">Créer une story</h3>
+                    <p>Partage un moment avec tes abonnés. Ta story disparaîtra après 24 heures.</p>
+                    <form id="story-form" method="post" enctype="multipart/form-data" action="{% url 'story_creer' %}">
+                        {% csrf_token %}
+                        <label class="story-upload-area" for="story-image">
+                            <i class="fas fa-image" aria-hidden="true"></i>
+                            <strong>Choisir une photo</strong>
+                            <span>JPG ou PNG · 2 Mo maximum</span>
+                        </label>
+                        <input type="file" name="image" id="story-image" accept="image/jpeg,image/png" required hidden>
+                        <div class="story-preview" id="story-preview" hidden>
+                            <img src="" alt="Aperçu de la story" id="story-preview-image">
+                        </div>
+                        <label class="story-caption-label" for="story-legende">Légende de la story</label>
+                        <input type="text" name="legende" id="story-legende" maxlength="200" placeholder="Ajouter une légende">
+                        <p class="story-form-feedback" id="story-form-feedback" role="alert" aria-live="polite"></p>
+                        <div class="feed-story-form-actions">
+                            <button type="button" class="story-cancel-button" id="story-cancel-action">Annuler</button>
+                            <button type="submit" class="story-submit-button">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i> Envoyer la story
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- CREATION PUBLICATION -->
+        <section class="feed-composer" id="publication-form" aria-labelledby="composer-title">
+            <h2 id="composer-title" class="feed-sr-only">Créer une publication</h2>
+            <div class="feed-composer-heading">
+                {% include "social/_avatar.html" with user=request.user size="normal" %}
+                <div>
+                    <strong>{{ request.user.username }}</strong>
+                    <span>Partager avec la communauté</span>
+                </div>
+            </div>
+
+            <form id="publication-create-form" method="post"
+                  enctype="multipart/form-data" action="{% url 'publication_creer' %}">
+                {% csrf_token %}
+                <textarea name="texte" maxlength="2000"
+                          placeholder="Quoi de neuf aujourd'hui ?" rows="3"
+                          aria-label="Texte de la publication"></textarea>
+
+                <div class="feed-image-preview" id="publication-preview"></div>
+
+                <div class="feed-composer-options">
+                    <label class="feed-media-label" for="publication-media">
+                        <i class="fas fa-photo-film" aria-hidden="true"></i> Ajouter des photos et vidéos
+                    </label>
+                    <input type="file" name="media" id="publication-media"
+                           accept="image/jpeg,image/png,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                           multiple hidden>
+
+                    <label class="feed-option-check">
+                        <input type="checkbox" name="autoriser_telechargement">
+                        Autoriser le téléchargement
+                    </label>
+
+                    <label class="feed-option-check">
+                        <input type="checkbox" name="autoriser_republication">
+                        Autoriser le partage
+                    </label>
+
+                    <button type="submit" class="feed-publish-button">Publier</button>
+                </div>
+                <div class="feed-form-message" id="publication-message" role="alert" aria-live="polite"></div>
+            </form>
+        </section>
+
+        <!-- FILTRES -->
+        <div class="feed-filters" role="tablist" aria-label="Filtrer les publications">
+            <a href="{% url 'fil' %}" role="tab"
+               aria-selected="{% if onglet == 'tous' %}true{% else %}false{% endif %}"
+               class="{% if onglet == 'tous' %}active{% endif %}">
+                Toutes les publications
+            </a>
+            <a href="{% url 'fil' %}?onglet=abonnements" role="tab"
+               aria-selected="{% if onglet == 'abonnements' %}true{% else %}false{% endif %}"
+               class="{% if onglet == 'abonnements' %}active{% endif %}">
+                Mes abonnements
+            </a>
+        </div>
+
+        <!-- PUBLICATIONS -->
+        <section class="feed-publications" id="feed-publications" aria-live="polite">
+            {% for publication in page %}
+                <article class="feed-post" id="publication-{{ publication.id }}" data-publication-id="{{ publication.id }}">
+
+                    <header class="feed-post-header">
+                        <a class="feed-author" href="{% url 'profil' username=publication.auteur.username %}">
+                            {% include "social/_avatar.html" with user=publication.auteur size="normal" %}
+                            <span>
+                                <strong>{{ publication.auteur.username }}</strong>
+                                <small><time datetime="{{ publication.date_creation|date:'c' }}">{{ publication.date_creation|date:"d/m/Y à H:i" }}</time></small>
+                            </span>
+                        </a>
+                        <button class="feed-more-button" type="button" aria-label="Options de la publication"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
+                    </header>
+
+                    {% if publication.texte %}
+                        <div class="feed-post-text">{{ publication.texte|linebreaksbr }}</div>
+                    {% endif %}
+
+                    {% with images=publication.images.all %}
+                        {% if images %}
+                            <div class="feed-post-images image-count-{{ images|length }}">
+                                {% for image in images %}
+                                    <div class="feed-image-item">
+                                        <a href="{{ MEDIA_URL }}{{ image.chemin }}" target="_blank" rel="noopener">
+                                            <img src="{{ MEDIA_URL }}{{ image.chemin }}" alt="Image de la publication de {{ publication.auteur.username }}" loading="lazy">
+                                        </a>
+                                        {% if publication.autoriser_telechargement %}
+                                            <a class="feed-download-link" href="{% url 'image_telecharger' publication.id image.id %}"><i class="fas fa-download" aria-hidden="true"></i> Télécharger</a>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+
+                    {% if publication.videos.all %}
+                        <div class="feed-post-videos">
+                            {% for video in publication.videos.all %}
+                                <video controls playsinline preload="metadata">
+                                    <source src="{{ MEDIA_URL }}{{ video.chemin }}" type="{{ video.mime }}">
+                                    Votre navigateur ne prend pas en charge la vidéo.
+                                </video>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="feed-post-stats">
+                        <span class="feed-like-summary"><i class="fas fa-thumbs-up" aria-hidden="true"></i> <span id="like-count-{{ publication.id }}">{{ publication.likes_count }}</span> J'aime <span id="like-heart-{{ publication.id }}" class="collective-heart" {% if publication.likes_count < 10 %}hidden{% endif %}><i class="fas fa-heart" aria-label="10 mentions J'aime ou plus"></i></span></span>
+                        <button type="button" class="feed-comment-count feed-comments-open"
+                                id="comment-count-{{ publication.id }}"
+                                data-dialog="comments-dialog-{{ publication.id }}"
+                                aria-controls="comments-dialog-{{ publication.id }}">
+                            {{ publication.commentaires_count }} commentaire(s)
+                        </button>
+                    </div>
+
+                    {% if publication.auteur_id == request.user.id %}
+                        <details class="feed-post-options">
+                            <summary><i class="fas fa-ellipsis" aria-hidden="true"></i> Gérer ma publication</summary>
+                            <form method="post" action="{% url 'publication_modifier' publication.id %}" class="post-edit-form">
+                                {% csrf_token %}<label for="edit-post-{{ publication.id }}">Modifier le texte</label>
+                                <textarea id="edit-post-{{ publication.id }}" name="texte" maxlength="2000">{{ publication.texte }}</textarea>
+                                <button type="submit">Enregistrer</button>
+                            </form>
+                            <form method="post" action="{% url 'publication_supprimer_auteur' publication.id %}" onsubmit="return confirm('Supprimer cette publication ?');">
+                                {% csrf_token %}<button type="submit" class="feed-danger-action">Supprimer la publication</button>
+                            </form>
+                        </details>
+                    {% else %}
+                        <details class="feed-report-details">
+                            <summary><i class="fas fa-flag" aria-hidden="true"></i> Signaler</summary>
+                            <form class="report-form" method="post" action="{% url 'signaler' %}">
+                                {% csrf_token %}<input type="hidden" name="publication_id" value="{{ publication.id }}">
+                                <label>Motif <select name="motif" required><option value="">Choisir</option><option value="spam">Spam</option><option value="harcelement">Harcèlement</option><option value="contenu_illicite">Contenu illicite</option><option value="autre">Autre</option></select></label>
+                                <label>Précision <textarea name="precision" maxlength="500"></textarea></label>
+                                <button type="submit">Envoyer le signalement</button><span class="report-feedback" role="status"></span>
+                            </form>
+                        </details>
+                    {% endif %}
+
+                    <div class="feed-post-actions">
+                        <form method="post" action="{% url 'publication_liker' pk=publication.id %}" class="feed-like-form">
+                            {% csrf_token %}
+                            <button type="button"
+                                    class="feed-action-button feed-like-button{% if publication.id in publications_aimees %} liked{% endif %}"
+                                    data-url="{% url 'publication_liker' pk=publication.id %}"
+                                    data-id="{{ publication.id }}"
+                                    data-reaction="{{ publication.reaction_utilisateur|default:'like' }}"
+                                    aria-pressed="{% if publication.id in publications_aimees %}true{% else %}false{% endif %}">
+                                {% if publication.id in publications_aimees %}
+                                    {% if publication.reaction_utilisateur == "love" %}❤️{% elif publication.reaction_utilisateur == "haha" %}😂{% elif publication.reaction_utilisateur == "wow" %}😮{% elif publication.reaction_utilisateur == "sad" %}😢{% elif publication.reaction_utilisateur == "angry" %}😡{% else %}<i class="fas fa-thumbs-up" aria-hidden="true"></i>{% endif %} Vous aimez
+                                {% else %}<i class="far fa-thumbs-up" aria-hidden="true"></i> J'aime{% endif %}
+                            </button>
+                            <button type="button" class="feed-reaction-toggle" aria-label="Choisir une réaction" aria-expanded="false">
+                                <i class="far fa-face-smile" aria-hidden="true"></i>
+                            </button>
+                            <div class="feed-reaction-picker" role="group" aria-label="Réactions" hidden>
+                                <button type="button" data-reaction-choice="like" aria-label="J’aime">👍</button>
+                                <button type="button" data-reaction-choice="love" aria-label="J’adore">❤️</button>
+                                <button type="button" data-reaction-choice="haha" aria-label="Haha">😂</button>
+                                <button type="button" data-reaction-choice="wow" aria-label="Waouh">😮</button>
+                                <button type="button" data-reaction-choice="sad" aria-label="Triste">😢</button>
+                                <button type="button" data-reaction-choice="angry" aria-label="Grr">😡</button>
+                            </div>
+                        </form>
+
+                        <button type="button" class="feed-action-button feed-comment-focus feed-comments-open"
+                                data-dialog="comments-dialog-{{ publication.id }}"
+                                aria-controls="comments-dialog-{{ publication.id }}"
+                                aria-label="Écrire un commentaire" title="Commenter">
+                            <i class="far fa-comment" aria-hidden="true"></i>
+                        </button>
+                        {% if publication.autoriser_republication %}
+                            <button type="button"
+                                    class="feed-action-button feed-share-button"
+                                    data-url="{% url 'publication_partager' pk=publication.id %}">
+                                <i class="fas fa-share-nodes" aria-hidden="true"></i> Partager
+                            </button>
+                            <span class="feed-form-message share-feedback" role="status" aria-live="polite"></span>
+                        {% endif %}
+                    </div>
+
+                    <dialog class="feed-comments-dialog" id="comments-dialog-{{ publication.id }}"
+                            aria-labelledby="comments-title-{{ publication.id }}">
+                        <header class="feed-comments-header">
+                            <h2 id="comments-title-{{ publication.id }}">Commentaires</h2>
+                            <button type="button" class="feed-comments-close" data-close-dialog
+                                    aria-label="Fermer les commentaires">×</button>
+                        </header>
+                        <div class="feed-comments" id="comments-{{ publication.id }}">
+                            {% for commentaire in publication.commentaires_visibles %}
+                                {% if not commentaire.parent_id %}
+                                    <div class="feed-comment" id="comment-item-{{ commentaire.id }}">
+                                        {% if commentaire.auteur.photo_profil %}<img class="comment-avatar" src="{{ MEDIA_URL }}{{ commentaire.auteur.photo_profil }}" alt="Photo de {{ commentaire.auteur.username }}">{% else %}<span class="comment-avatar comment-avatar-placeholder" aria-hidden="true">{{ commentaire.auteur.username|first|upper }}</span>{% endif %}
+                                        <strong>{{ commentaire.auteur.username }}</strong>
+                                        <span>{% if commentaire.est_supprime %}Commentaire supprimé{% else %}{{ commentaire.texte }}{% endif %}</span>
+                                        <button type="button" class="feed-replies-toggle" data-url="{% url 'commentaires_enfants' commentaire.id %}" data-target="replies-{{ commentaire.id }}" data-count="{{ commentaire.nb_reponses_visibles }}" aria-expanded="false" {% if not commentaire.nb_reponses_visibles %}hidden{% endif %}>Voir plus ({{ commentaire.nb_reponses_visibles }} réponses)</button>
+                                        <button type="button" class="feed-reply-trigger" data-target="reply-form-{{ commentaire.id }}" aria-label="Répondre" title="Répondre"><i class="fas fa-reply" aria-hidden="true"></i></button>
+                                        {% if commentaire.auteur_id == request.user.id %}
+                                            <form class="feed-comment-delete-form" method="post" action="{% url 'commentaire_supprimer' commentaire.id %}" data-publication-id="{{ publication.id }}" onsubmit="return confirm('Supprimer ce commentaire ?');">{% csrf_token %}<button type="submit" class="feed-comment-delete"><i class="fas fa-trash" aria-hidden="true"></i> Supprimer</button></form>
+                                            <span class="feed-form-message comment-delete-message" role="alert" aria-live="polite"></span>
+                                        {% else %}
+                                        <details class="feed-comment-report"><summary>Signaler</summary>
+                                          <form class="report-form" method="post" action="{% url 'signaler' %}">{% csrf_token %}<input type="hidden" name="commentaire_id" value="{{ commentaire.id }}"><select name="motif" required><option value="">Motif</option><option value="spam">Spam</option><option value="harcelement">Harcèlement</option><option value="contenu_illicite">Contenu illicite</option><option value="autre">Autre</option></select><input name="precision" maxlength="500" placeholder="Précision (facultatif)"><button type="submit">Envoyer</button><span class="report-feedback" role="status"></span></form>
+                                        </details>
+                                        {% endif %}
+                                        <div class="feed-comment-replies" id="replies-{{ commentaire.id }}" hidden></div>
+                                        <form class="feed-comment-form feed-reply-form" method="post" action="{% url 'commentaire_creer' pk=publication.id %}" data-url="{% url 'commentaire_creer' pk=publication.id %}" data-publication-id="{{ publication.id }}" data-parent-id="{{ commentaire.id }}" id="reply-form-{{ commentaire.id }}" hidden>
+                                            {% csrf_token %}<input type="text" name="texte" maxlength="1000" placeholder="Écrire une réponse..." aria-label="Écrire une réponse" required><button type="submit" aria-label="Envoyer la réponse" title="Envoyer"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            {% empty %}
+                                <p class="feed-no-comments">Aucun commentaire pour le moment.</p>
+                            {% endfor %}
+                        </div>
+
+                        <form class="feed-comment-form feed-root-comment-form" method="post" action="{% url 'commentaire_creer' pk=publication.id %}"
+                              data-url="{% url 'commentaire_creer' pk=publication.id %}"
+                              data-publication-id="{{ publication.id }}" id="comment-form-{{ publication.id }}">
+                            {% csrf_token %}
+                            <input type="text" name="texte"
+                                   maxlength="1000" placeholder="Écrire un commentaire..."
+                                   aria-label="Écrire un commentaire" required>
+                            <button type="submit" aria-label="Envoyer le commentaire" title="Envoyer"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+                        </form>
+                        <div class="feed-form-message comment-message" role="alert" aria-live="polite"></div>
+                    </dialog>
+
+                </article>
+            {% empty %}
+                <div class="feed-empty">
+                    <div class="feed-empty-icon" aria-hidden="true"><i class="fas fa-sparkles" aria-hidden="true"></i></div>
+                    {% if onglet == 'abonnements' %}
+                        <h3>Aucune publication pour le moment</h3>
+                        <p>Les publications des personnes que vous suivez apparaîtront ici.</p>
+                        <a href="{% url 'fil' %}">Découvrir toutes les publications</a>
+                    {% else %}
+                        <h3>Votre fil est encore vide</h3>
+                        <p>Soyez le premier à partager quelque chose avec la communauté !</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </section>
+
+        <!-- PAGINATION -->
+        {% if page.has_other_pages %}
+            <nav class="feed-pagination" aria-label="Pagination du fil">
+                {% if page.has_previous %}
+                    <a href="?onglet={{ onglet }}&page={{ page.previous_page_number }}" rel="prev"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
+                {% endif %}
+                <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a href="?onglet={{ onglet }}&page={{ page.next_page_number }}" rel="next">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                {% endif %}
+            </nav>
+        {% endif %}
+
+    </main>
+
+    <aside class="feed-sidebar feed-sidebar-right">
+        <div class="feed-info-card feed-online-card">
+            <h3>Mes amis</h3>
+            {% if amis %}
+                <ul class="feed-online-list">
+                    {% for ami in amis %}
+                        <li>
+                            <a class="feed-online-friend" href="{% url 'profil' username=ami.username %}">
+                                {% include "social/_avatar.html" with user=ami %}
+                                <span>{{ ami.username }}</span>
+                                {% if ami.est_en_ligne %}
+                                    <span class="feed-online-indicator" aria-label="En ligne"></span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="feed-online-empty">Aucun ami pour le moment.</p>
+            {% endif %}
+        </div>
+    </aside>
+
+</div>
+
+<!-- MODALE STORY (visionneuse) -->
+<div class="feed-story-modal" id="feed-story-modal" role="dialog" aria-modal="true" aria-label="Visionneuse de story">
+    <div class="feed-story-viewer" id="feed-story-viewer">
+        <div class="feed-story-progress" id="feed-story-progress" aria-hidden="true"></div>
+        <header class="feed-story-viewer-header">
+            <div class="feed-story-viewer-author">
+                <img src="" alt="" id="feed-story-author-photo">
+                <div>
+                    <strong id="feed-story-author"></strong>
+                    <time id="feed-story-date"></time>
+                </div>
+            </div>
+            <span class="feed-story-view-count" id="feed-story-view-count" role="status" hidden>
+                <i class="fas fa-eye" aria-hidden="true"></i>
+                <span></span>
+            </span>
+            <button type="button" class="feed-story-close" id="feed-story-close" aria-label="Fermer la story">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </header>
+        <button type="button" class="feed-story-nav previous" id="feed-story-previous" aria-label="Story précédente">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <img src="" alt="" id="feed-story-modal-image">
+        <button type="button" class="feed-story-nav next" id="feed-story-next" aria-label="Story suivante">
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </button>
+        <p id="feed-story-caption"></p>
+        <section class="feed-story-interactions" id="feed-story-interactions" aria-label="Répondre à la story">
+            <form class="feed-story-reply-form" id="feed-story-reply-form">
+                <label class="feed-story-reply-label" for="feed-story-reply-input">Réaction</label>
+                <input id="feed-story-reply-input" name="texte" type="text" maxlength="1000" placeholder="Envoyer un message..." autocomplete="off">
+                <button type="submit" aria-label="Envoyer le message" hidden>
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                </button>
+            </form>
+            <div class="feed-story-reactions" aria-label="Réactions rapides">
+                <button type="button" data-story-reaction="👍" aria-label="Réagir avec un pouce levé">👍</button>
+                <button type="button" data-story-reaction="❤️" aria-label="Réagir avec un cœur">❤️</button>
+                <button type="button" data-story-reaction="🥰" aria-label="Réagir avec un visage amoureux">🥰</button>
+                <button type="button" data-story-reaction="😂" aria-label="Réagir en riant">😂</button>
+                <button type="button" data-story-reaction="😮" aria-label="Réagir avec surprise">😮</button>
+                <button type="button" data-story-reaction="😢" aria-label="Réagir avec tristesse">😢</button>
+                <button type="button" data-story-reaction="😡" aria-label="Réagir avec colère">😡</button>
+            </div>
+            <p class="feed-story-viewer-feedback" id="feed-story-viewer-feedback" role="status" aria-live="polite"></p>
+        </section>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // Récupération sécurisée du CSRF (peut être absent sur certaines pages)
+    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    const csrf = csrfInput ? csrfInput.value : '';
+    const mediaPrefix = "{{ MEDIA_URL|escapejs }}";
+
+    const getMediaUrl = (path) => {
+        if (!path) return '';
+        // Empêche les chemins absolus externes malveillants
+        if (/^https?:\/\//i.test(path)) return path;
+        return mediaPrefix + path.replace(/^\/+/, '');
+    };
+
+    const showError = (el, msg) => {
+        if (!el) return;
+        el.textContent = msg;
+    };
+
+    /* ---------- Création de publication ---------- */
+    const publicationForm = document.getElementById('publication-create-form');
+    const mediaInput = document.getElementById('publication-media');
+    const preview = document.getElementById('publication-preview');
+    const publicationMessage = document.getElementById('publication-message');
+    const MAX_MEDIA = 4;
+    const previewUrls = [];
+
+    if (mediaInput) {
+        mediaInput.addEventListener('change', function () {
+            previewUrls.forEach(url => URL.revokeObjectURL(url));
+            previewUrls.length = 0;
+            preview.innerHTML = '';
+            const files = Array.from(this.files);
+
+            if (files.length > MAX_MEDIA) {
+                showError(publicationMessage, `Vous pouvez ajouter au maximum ${MAX_MEDIA} photos et vidéos.`);
+                this.value = '';
+                return;
+            }
+
+            files.forEach(file => {
+                const url = URL.createObjectURL(file);
+                previewUrls.push(url);
+                if (file.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = 'Aperçu de la photo';
+                    preview.appendChild(img);
+                } else if (file.type.startsWith('video/')) {
+                    const video = document.createElement('video');
+                    video.src = url;
+                    video.controls = true;
+                    video.preload = 'metadata';
+                    video.setAttribute('aria-label', 'Aperçu de la vidéo');
+                    preview.appendChild(video);
+                }
+            });
+        });
+        window.addEventListener('pagehide', () => previewUrls.forEach(url => URL.revokeObjectURL(url)), {once: true});
+    }
+
+    if (publicationForm) {
+        publicationForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const button = this.querySelector('button[type=submit]');
+            const original = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Publication...';
+            showError(publicationMessage, '');
+
+            try {
+                const response = await fetch(this.action, {
+                    method: 'POST',
+                    body: new FormData(this),
+                    headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Impossible de publier.');
+                window.location.reload();
+            } catch (error) {
+                showError(publicationMessage, error.message);
+                button.disabled = false;
+                button.textContent = original;
+            }
+        });
+    }
+
+    /* ---------- J'aime et réactions ---------- */
+    const reactionEmojis = {
+        like: '👍',
+        love: '❤️',
+        haha: '😂',
+        wow: '😮',
+        sad: '😢',
+        angry: '😡'
+    };
+
+    function renderLikeButton(button, liked, reaction) {
+        button.replaceChildren();
+        if (liked && reaction !== 'like') {
+            const emoji = document.createElement('span');
+            emoji.textContent = reactionEmojis[reaction] || reactionEmojis.like;
+            button.appendChild(emoji);
+        } else {
+            const icon = document.createElement('i');
+            icon.className = liked ? 'fas fa-thumbs-up' : 'far fa-thumbs-up';
+            icon.setAttribute('aria-hidden', 'true');
+            button.appendChild(icon);
+        }
+        button.appendChild(document.createTextNode(liked ? ' Vous aimez' : ' J’aime'));
+        button.classList.toggle('liked', liked);
+        button.setAttribute('aria-pressed', String(liked));
+        button.dataset.reaction = liked ? reaction : 'like';
+    }
+
+    async function updateLike(button, reaction) {
+        if (button.disabled) return;
+        const form = button.form;
+        const picker = form.querySelector('.feed-reaction-picker');
+        button.disabled = true;
+        try {
+            const body = new FormData(form);
+            if (reaction) body.set('reaction', reaction);
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                body,
+                headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible d’enregistrer la réaction.');
+
+            const counter = document.getElementById('like-count-' + button.dataset.id);
+            if (counter && typeof data.total !== 'undefined') counter.textContent = data.total;
+            const heartBadge = document.getElementById('like-heart-' + button.dataset.id);
+            if (heartBadge) heartBadge.hidden = !data.coeur;
+            renderLikeButton(button, data.aime === true, data.reaction || 'like');
+            if (picker) picker.hidden = true;
+            const toggle = form.querySelector('.feed-reaction-toggle');
+            if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    document.querySelectorAll('.feed-like-button').forEach(button => {
+        button.addEventListener('click', () => updateLike(button, null));
+    });
+    document.querySelectorAll('.feed-reaction-toggle').forEach(button => {
+        button.addEventListener('click', () => {
+            const picker = button.parentElement.querySelector('.feed-reaction-picker');
+            picker.hidden = !picker.hidden;
+            button.setAttribute('aria-expanded', String(!picker.hidden));
+        });
+    });
+    document.querySelectorAll('.feed-reaction-picker [data-reaction-choice]').forEach(button => {
+        button.addEventListener('click', () => {
+            const likeButton = button.closest('form').querySelector('.feed-like-button');
+            updateLike(likeButton, button.dataset.reactionChoice);
+        });
+    });
+
+    /* ---------- Partage de publication ---------- */
+    document.querySelectorAll('.feed-share-button').forEach(button => {
+        button.addEventListener('click', async function () {
+            if (this.disabled) return;
+            const feedback = this.parentElement.querySelector('.share-feedback');
+            this.disabled = true;
+            showError(feedback, '');
+            try {
+                const response = await fetch(this.dataset.url, {
+                    method: 'POST',
+                    headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Impossible de partager cette publication.');
+                if (navigator.share) {
+                    await navigator.share({title: 'Publication BrigiChat', url: data.url});
+                } else if (navigator.clipboard) {
+                    await navigator.clipboard.writeText(data.url);
+                    showError(feedback, 'Lien copié et partage signalé.');
+                } else {
+                    showError(feedback, 'Partage signalé : ' + data.url);
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') showError(feedback, error.message);
+            } finally {
+                this.disabled = false;
+            }
+        });
+    });
+
+    /* ---------- Fenêtre dédiée aux commentaires ---------- */
+    document.querySelectorAll('.feed-comments-open').forEach(button => {
+        button.addEventListener('click', () => {
+            const dialog = document.getElementById(button.dataset.dialog);
+            if (!dialog) return;
+            if (!dialog.open) dialog.showModal();
+            if (button.classList.contains('feed-comment-focus')) {
+                dialog.querySelector('.feed-root-comment-form input[name=texte]').focus();
+            }
+        });
+    });
+    document.querySelectorAll('.feed-comments-close').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog').close());
+    });
+
+    /* ---------- Commentaires hiérarchiques et réponses AJAX ---------- */
+    function createReplyToggle(comment, container, publicationId) {
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'feed-replies-toggle';
+        toggle.dataset.url = '/commentaire/' + comment.id + '/reponses/';
+        toggle.dataset.count = String(comment.nb_enfants);
+        toggle.textContent = 'Voir plus (' + comment.nb_enfants + ' réponses)';
+        toggle.hidden = !comment.nb_enfants;
+        toggle.setAttribute('aria-expanded', 'false');
+        const replies = document.createElement('div');
+        replies.className = 'feed-comment-replies';
+        replies.hidden = true;
+        replies.id = 'replies-' + comment.id;
+        toggle.addEventListener('click', async () => {
+            if (replies.dataset.loaded !== '1') {
+                toggle.disabled = true;
+                try {
+                    const response = await fetch(toggle.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Chargement impossible.');
+                    (data.items || []).forEach(item => replies.appendChild(createCommentNode(item, publicationId)));
+                    replies.dataset.loaded = '1';
+                } catch (error) {
+                    alert(error.message);
+                    return;
+                } finally { toggle.disabled = false; }
+            }
+            replies.hidden = !replies.hidden;
+            toggle.setAttribute('aria-expanded', String(!replies.hidden));
+            toggle.textContent = replies.hidden ? 'Voir plus (' + toggle.dataset.count + ' réponses)' : 'Masquer';
+        });
+        container.append(toggle, replies);
+    }
+
+    function createCommentNode(comment, publicationId) {
+        const node = document.createElement('div');
+        node.className = 'feed-comment';
+        node.id = 'comment-item-' + comment.id;
+        if (comment.photo_profil) {
+            const avatar = document.createElement('img'); avatar.className='comment-avatar'; avatar.src=getMediaUrl(comment.photo_profil); avatar.alt='Photo de '+(comment.auteur||'Membre'); node.appendChild(avatar);
+        } else {
+            const avatar = document.createElement('span'); avatar.className='comment-avatar comment-avatar-placeholder'; avatar.textContent=(comment.auteur||'M').charAt(0).toUpperCase(); avatar.setAttribute('aria-hidden','true'); node.appendChild(avatar);
+        }
+        const author = document.createElement('strong');
+        author.textContent = comment.auteur || 'Membre';
+        const text = document.createElement('span');
+        text.textContent = comment.est_supprime ? 'Commentaire supprimé' : (comment.texte || '');
+        node.append(author, text);
+        createReplyToggle(comment, node, publicationId);
+        if (!comment.own) {
+            const reportDetails = document.createElement('details');
+            reportDetails.className = 'feed-comment-report';
+            const reportSummary = document.createElement('summary'); reportSummary.textContent = 'Signaler';
+            const reportForm = document.createElement('form'); reportForm.className = 'report-form';
+            reportForm.method = 'post'; reportForm.action = '/signaler/';
+            const csrfField = document.createElement('input'); csrfField.type = 'hidden'; csrfField.name = 'csrfmiddlewaretoken'; csrfField.value = csrf;
+            const targetField = document.createElement('input'); targetField.type = 'hidden'; targetField.name = 'commentaire_id'; targetField.value = comment.id;
+            const reason = document.createElement('select'); reason.name = 'motif'; reason.required = true;
+            [['','Motif'],['spam','Spam'],['harcelement','Harcèlement'],['contenu_illicite','Contenu illicite'],['autre','Autre']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;reason.appendChild(option);});
+            const detail = document.createElement('input'); detail.name='precision'; detail.maxLength=500; detail.placeholder='Précision (facultatif)';
+            const send = document.createElement('button'); send.type='submit'; send.textContent='Envoyer';
+            const feedback = document.createElement('span'); feedback.className='report-feedback'; feedback.setAttribute('role','status');
+            reportForm.append(csrfField,targetField,reason,detail,send,feedback); reportDetails.append(reportSummary,reportForm); node.appendChild(reportDetails);
+        }
+        const replyButton = document.createElement('button');
+        replyButton.type = 'button';
+        replyButton.className = 'feed-reply-trigger';
+        replyButton.setAttribute('aria-label', 'Répondre');
+        replyButton.title = 'Répondre';
+        const replyIcon = document.createElement('i');
+        replyIcon.className = 'fas fa-reply';
+        replyIcon.setAttribute('aria-hidden', 'true');
+        replyButton.appendChild(replyIcon);
+        const replyForm = document.createElement('form');
+        replyForm.className = 'feed-comment-form feed-reply-form';
+        replyForm.method = 'post';
+        replyForm.action = '/publication/' + publicationId + '/commenter/';
+        replyForm.dataset.url = replyForm.action;
+        replyForm.dataset.publicationId = String(publicationId);
+        replyForm.dataset.parentId = String(comment.id);
+        replyForm.hidden = true;
+        const replyInput = document.createElement('input');
+        replyInput.type = 'text'; replyInput.name = 'texte'; replyInput.maxLength = 1000;
+        replyInput.placeholder = 'Écrire une réponse...'; replyInput.setAttribute('aria-label', 'Écrire une réponse'); replyInput.required = true;
+        const sendButton = document.createElement('button');
+        sendButton.type = 'submit'; sendButton.textContent = 'Répondre';
+        sendButton.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i>';
+        sendButton.setAttribute('aria-label', 'Envoyer la réponse');
+        sendButton.title = 'Envoyer';
+        replyForm.append(replyInput, sendButton);
+        node.append(replyButton, replyForm);
+        if (comment.own) {
+            const deleteForm = document.createElement('form');
+            deleteForm.className = 'feed-comment-delete-form';
+            deleteForm.method = 'post'; deleteForm.action = '/commentaire/' + comment.id + '/supprimer/';
+            deleteForm.dataset.publicationId = String(publicationId);
+            const token = document.createElement('input'); token.type='hidden'; token.name='csrfmiddlewaretoken'; token.value=csrf;
+            const remove = document.createElement('button'); remove.type='submit'; remove.className='feed-comment-delete'; remove.innerHTML='<i class="fas fa-trash" aria-hidden="true"></i> Supprimer';
+            deleteForm.append(token,remove);
+            const deleteFeedback = document.createElement('span');
+            deleteFeedback.className = 'feed-form-message comment-delete-message';
+            deleteFeedback.setAttribute('role', 'alert');
+            deleteFeedback.setAttribute('aria-live', 'polite');
+            node.append(deleteForm, deleteFeedback);
+        }
+        replyButton.addEventListener('click', () => {
+            replyForm.hidden = !replyForm.hidden;
+            if (!replyForm.hidden) replyInput.focus();
+        });
+        bindCommentForm(replyForm);
+        return node;
+    }
+
+    function bindCommentForm(form) {
+        if (form.dataset.bound === '1') return;
+        form.dataset.bound = '1';
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const input = this.querySelector('input[name=texte]');
+            let message = this.querySelector('.feed-form-message') || this.nextElementSibling;
+            if (!message) { message = document.createElement('span'); message.className = 'feed-form-message'; this.appendChild(message); }
+            const button = this.querySelector('button[type=submit]');
+            const text = input.value.trim();
+            if (!text) return;
+            button.disabled = true;
+            const body = new FormData(this);
+            body.set('texte', text);
+            if (this.dataset.parentId) body.set('parent_id', this.dataset.parentId);
+            try {
+                const response = await fetch(this.dataset.url, {
+                    method: 'POST', body,
+                    headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Impossible d’envoyer le commentaire.');
+                const pubId = this.dataset.publicationId;
+                const target = this.dataset.parentId
+                    ? document.getElementById('replies-' + this.dataset.parentId)
+                    : document.getElementById('comments-' + pubId);
+                if (target) {
+                    const empty = target.querySelector('.feed-no-comments');
+                    if (empty) empty.remove();
+                    const node = createCommentNode({id:data.id, auteur:data.auteur, photo_profil:data.photo_profil, texte:data.texte, nb_enfants:0, own:true}, pubId);
+                    target.appendChild(node);
+                    target.hidden = false;
+                    target.dataset.loaded = '1';
+                    const parentNode = document.getElementById('comment-item-' + this.dataset.parentId);
+                    const replyToggle = parentNode?.querySelector('.feed-replies-toggle');
+                    if (replyToggle) {
+                        const count = Number(replyToggle.dataset.count || 0) + 1;
+                        replyToggle.dataset.count = String(count);
+                        replyToggle.textContent = 'Masquer';
+                        replyToggle.hidden = false;
+                        replyToggle.setAttribute('aria-expanded', 'true');
+                    }
+                }
+                const counter = document.getElementById('comment-count-' + pubId);
+                if (counter && typeof data.total !== 'undefined') counter.textContent = data.total + ' commentaire(s)';
+                input.value = '';
+                if (this.dataset.parentId) this.hidden = true;
+            } catch (error) {
+                showError(message || this, error.message);
+            } finally { button.disabled = false; }
+        });
+    }
+
+    document.querySelectorAll('.feed-comment-form').forEach(bindCommentForm);
+    document.addEventListener('submit', async event => {
+        const form = event.target;
+        if (!form.matches('.feed-comment-delete-form')) return;
+        event.preventDefault();
+        const button = form.querySelector('button[type=submit]');
+        const feedback = form.nextElementSibling;
+        button.disabled = true;
+        showError(feedback, '');
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible de supprimer le commentaire.');
+
+            const publicationId = form.dataset.publicationId;
+            const counter = document.getElementById('comment-count-' + publicationId);
+            if (counter && typeof data.total !== 'undefined') {
+                counter.textContent = data.total + ' commentaire(s)';
+            }
+
+            const comment = form.closest('.feed-comment');
+            if (data.conserve_pour_reponses) {
+                const text = comment.querySelector('strong')?.nextElementSibling;
+                if (text) text.textContent = 'Commentaire supprimé';
+                form.remove();
+                comment.querySelector('.feed-comment-report')?.remove();
+            } else {
+                comment.remove();
+            }
+            (data.commentaires_purges || []).forEach(id => {
+                document.getElementById('comment-item-' + id)?.remove();
+            });
+            const comments = document.getElementById('comments-' + publicationId);
+            if (comments && !comments.querySelector('.feed-comment')) {
+                comments.innerHTML = '<p class="feed-no-comments">Aucun commentaire pour le moment.</p>';
+            }
+        } catch (error) {
+            showError(feedback, error.message);
+        } finally {
+            button.disabled = false;
+        }
+    });
+    document.querySelectorAll('.feed-replies-toggle').forEach(toggle => {
+        toggle.addEventListener('click', async function () {
+            const target = document.getElementById(this.dataset.target);
+            if (!target) return;
+            if (target.dataset.loaded !== '1') {
+                this.disabled = true;
+                try {
+                    const response = await fetch(this.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Chargement impossible.');
+                    const publicationId = this.closest('.feed-post')?.dataset.publicationId || this.closest('[data-publication-id]')?.dataset.publicationId;
+                    (data.items || []).forEach(item => target.appendChild(createCommentNode(item, publicationId)));
+                    target.dataset.loaded = '1';
+                } catch (error) { alert(error.message); return; }
+                finally { this.disabled = false; }
+            }
+            target.hidden = !target.hidden;
+            this.setAttribute('aria-expanded', String(!target.hidden));
+            this.textContent = target.hidden ? 'Voir plus (' + this.dataset.count + ' réponses)' : 'Masquer';
+        });
+    });
+    document.querySelectorAll('.feed-reply-trigger').forEach(button => {
+        button.addEventListener('click', () => {
+            const form = document.getElementById(button.dataset.target);
+            if (form) { form.hidden = !form.hidden; if (!form.hidden) form.querySelector('input[name=texte]').focus(); }
+        });
+    });
+
+    /* ---------- Signalements ---------- */
+    document.addEventListener('submit', async event => {
+        const form = event.target;
+        if (!form.matches('.report-form')) return;
+        event.preventDefault();
+        const feedback = form.querySelector('.report-feedback');
+        const button = form.querySelector('button[type=submit]');
+        button.disabled = true;
+        try {
+            const response = await fetch(form.action, {method:'POST', body:new FormData(form), headers:{'X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'}});
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Signalement impossible.');
+            if (feedback) feedback.textContent = 'Signalement envoyé.';
+            form.reset();
+        } catch (error) { if (feedback) feedback.textContent = error.message; }
+        finally { button.disabled = false; }
+    });
+
+    document.querySelectorAll('.post-edit-form').forEach(form => {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = form.querySelector('button[type=submit]'); button.disabled = true;
+            try {
+                const response = await fetch(form.action, {method:'POST', body:new FormData(form), headers:{'X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'}});
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Modification impossible.');
+                window.location.reload();
+            } catch (error) { alert(error.message); button.disabled = false; }
+        });
+    });
+
+    /* ---------- Stories : création et visionneuse ---------- */
+    const storiesContainer = document.getElementById('feed-stories');
+    const modal = document.getElementById('feed-story-modal');
+    const storyFormModal = document.getElementById('story-form-modal');
+    const storyForm = document.getElementById('story-form');
+    const storyImageInput = document.getElementById('story-image');
+    const storyPreview = document.getElementById('story-preview');
+    const storyPreviewImage = document.getElementById('story-preview-image');
+    const storyFormFeedback = document.getElementById('story-form-feedback');
+    const storyViewerFeedback = document.getElementById('feed-story-viewer-feedback');
+    const storyViewerImage = document.getElementById('feed-story-modal-image');
+    const storyViewCount = document.getElementById('feed-story-view-count');
+    const storyProgress = document.getElementById('feed-story-progress');
+    const storyInteractions = document.getElementById('feed-story-interactions');
+    const storyReplyForm = document.getElementById('feed-story-reply-form');
+    const storyReplyInput = document.getElementById('feed-story-reply-input');
+    let lastFocused = null;
+    let storyGroups = [];
+    let currentGroupIndex = 0;
+    let currentStoryIndex = 0;
+    let storyTimer = null;
+    let progressTimer = null;
+    let previewUrl = null;
+    let storyReplySending = false;
+    const storyDuration = 6000;
+
+    function openModal(el) {
+        lastFocused = document.activeElement;
+        el.classList.remove('feed-hidden');
+        el.classList.add('visible');
+        const focusable = el.querySelector('button, [href], input, [tabindex]:not([tabindex="-1"])');
+        if (focusable) focusable.focus();
+    }
+
+    function closeModal(el) {
+        el.classList.remove('visible');
+        if (el === storyFormModal) el.classList.add('feed-hidden');
+        if (el === modal) stopStoryProgress();
+        if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    }
+
+    function stopStoryProgress() {
+        if (storyTimer) window.clearTimeout(storyTimer);
+        if (progressTimer) window.clearInterval(progressTimer);
+        storyTimer = null;
+        progressTimer = null;
+    }
+
+    function groupStories(stories) {
+        const groups = new Map();
+        stories.forEach(story => {
+            if (!story || !story.chemin) return;
+            const key = String(story.auteur_id);
+            if (!groups.has(key)) {
+                groups.set(key, {
+                    auteur: story.auteur || 'Membre',
+                    photo_profil: story.photo_profil || '',
+                    stories: []
+                });
+            }
+            groups.get(key).stories.push(story);
+        });
+        const result = Array.from(groups.values());
+        result.forEach(group => group.stories.sort(
+            (a, b) => new Date(a.date_creation) - new Date(b.date_creation)
+        ));
+        return result.sort((a, b) =>
+            new Date(b.stories[b.stories.length - 1].date_creation) -
+            new Date(a.stories[a.stories.length - 1].date_creation)
+        );
+    }
+
+    function updateStoryCard(groupIndex) {
+        const card = storiesContainer.querySelector('[data-story-group="' + groupIndex + '"]');
+        if (card && storyGroups[groupIndex].stories.every(story => story.vue)) {
+            card.classList.remove('story-unseen');
+        }
+    }
+
+    async function markStoryViewed(story, groupIndex) {
+        if (story.vue || Number(story.auteur_id) === Number({{ request.user.id }})) return;
+        try {
+            const response = await fetch('/stories/' + story.id + '/voir/', {
+                method: 'POST',
+                headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'La vue de la story n’a pas pu être enregistrée.');
+            story.vue = true;
+            updateStoryCard(groupIndex);
+        } catch (error) {
+            storyViewerFeedback.textContent = error.message;
+        }
+    }
+
+    function scheduleStoryAdvance() {
+        stopStoryProgress();
+        const activeBar = storyProgress.querySelectorAll('.feed-story-progress-segment span')[currentStoryIndex];
+        const startedAt = Date.now();
+        progressTimer = window.setInterval(() => {
+            if (activeBar) activeBar.style.width = Math.min(100, ((Date.now() - startedAt) / storyDuration) * 100) + '%';
+        }, 50);
+        storyTimer = window.setTimeout(nextStory, storyDuration);
+    }
+
+    function showStory(groupIndex, storyIndex) {
+        const group = storyGroups[groupIndex];
+        if (!group || !group.stories[storyIndex]) return;
+        currentGroupIndex = groupIndex;
+        currentStoryIndex = storyIndex;
+        const story = group.stories[storyIndex];
+        const photo = document.getElementById('feed-story-author-photo');
+        const caption = document.getElementById('feed-story-caption');
+        const date = document.getElementById('feed-story-date');
+
+        storyViewerFeedback.textContent = '';
+        document.getElementById('feed-story-author').textContent = group.auteur;
+        photo.hidden = !group.photo_profil;
+        photo.src = group.photo_profil ? getMediaUrl(group.photo_profil) : '';
+        storyViewerImage.src = getMediaUrl(story.chemin);
+        storyViewerImage.alt = 'Story de ' + group.auteur;
+        caption.textContent = story.legende || '';
+        caption.hidden = !story.legende;
+        date.textContent = new Date(story.date_creation).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+        const isOwnStory = Number(story.auteur_id) === Number({{ request.user.id }});
+        const canReply = !isOwnStory;
+        storyViewCount.hidden = !isOwnStory;
+        if (isOwnStory) {
+            const count = Number(story.view_count) || 0;
+            storyViewCount.querySelector('span').textContent = count + (count === 1 ? ' vue' : ' vues');
+            storyViewCount.setAttribute('aria-label', count + (count === 1 ? ' vue' : ' vues'));
+        }
+        storyInteractions.hidden = !canReply;
+        modal.querySelector('.feed-story-viewer').classList.toggle('story-can-reply', canReply);
+        storyReplyInput.value = '';
+        storyReplyForm.querySelector('button[type="submit"]').hidden = true;
+        storyViewerFeedback.textContent = '';
+
+        storyProgress.replaceChildren();
+        group.stories.forEach((item, index) => {
+            const segment = document.createElement('span');
+            segment.className = 'feed-story-progress-segment';
+            const fill = document.createElement('span');
+            if (index < storyIndex || item.vue) fill.style.width = '100%';
+            segment.appendChild(fill);
+            storyProgress.appendChild(segment);
+        });
+
+        if (!modal.classList.contains('visible')) openModal(modal);
+        markStoryViewed(story, groupIndex);
+        scheduleStoryAdvance();
+    }
+
+    async function sendStoryReply(reaction) {
+        const story = storyGroups[currentGroupIndex] && storyGroups[currentGroupIndex].stories[currentStoryIndex];
+        if (!story || storyReplySending) return;
+        const texte = reaction || storyReplyInput.value.trim();
+        if (!texte) {
+            storyViewerFeedback.textContent = 'Écrivez un message ou choisissez une réaction.';
+            storyReplyInput.focus();
+            return;
+        }
+
+        storyReplySending = true;
+        stopStoryProgress();
+        storyReplyForm.querySelector('button[type="submit"]').disabled = true;
+        storyReplyForm.querySelectorAll('[data-story-reaction]').forEach(button => button.disabled = true);
+        storyViewerFeedback.textContent = '';
+        const formData = new FormData();
+        if (reaction) formData.append('reaction', reaction);
+        else formData.append('texte', texte);
+
+        try {
+            const replyUrl = "{% url 'story_repondre' 0 %}".replace('/0/', '/' + story.id + '/');
+            const response = await fetch(replyUrl, {
+                method: 'POST',
+                headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'},
+                body: formData
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Le message n’a pas pu être envoyé.');
+            storyReplyInput.value = '';
+            storyReplyForm.querySelector('button[type="submit"]').hidden = true;
+            storyReplyInput.blur();
+            storyViewerFeedback.textContent = reaction ? 'Réaction envoyée.' : 'Message envoyé.';
+        } catch (error) {
+            storyViewerFeedback.textContent = error.message;
+        } finally {
+            storyReplySending = false;
+            storyReplyForm.querySelector('button[type="submit"]').disabled = false;
+            storyReplyForm.querySelectorAll('[data-story-reaction]').forEach(button => button.disabled = false);
+            if (modal.classList.contains('visible')) scheduleStoryAdvance();
+        }
+    }
+
+    storyReplyForm.addEventListener('submit', event => {
+        event.preventDefault();
+        sendStoryReply('');
+    });
+    storyReplyInput.addEventListener('input', () => {
+        storyReplyForm.querySelector('button[type="submit"]').hidden = !storyReplyInput.value.trim();
+    });
+    storyInteractions.querySelectorAll('[data-story-reaction]').forEach(button => {
+        button.addEventListener('click', () => sendStoryReply(button.dataset.storyReaction));
+    });
+    storyReplyForm.addEventListener('focusin', stopStoryProgress);
+    storyReplyForm.addEventListener('focusout', event => {
+        if (!storyReplyForm.contains(event.relatedTarget) && modal.classList.contains('visible')) {
+            scheduleStoryAdvance();
+        }
+    });
+
+    function nextStory() {
+        const group = storyGroups[currentGroupIndex];
+        if (group && currentStoryIndex + 1 < group.stories.length) {
+            showStory(currentGroupIndex, currentStoryIndex + 1);
+        } else if (currentGroupIndex + 1 < storyGroups.length) {
+            showStory(currentGroupIndex + 1, 0);
+        } else {
+            closeModal(modal);
+        }
+    }
+
+    function previousStory() {
+        if (currentStoryIndex > 0) {
+            showStory(currentGroupIndex, currentStoryIndex - 1);
+        } else if (currentGroupIndex > 0) {
+            const previousGroup = storyGroups[currentGroupIndex - 1];
+            showStory(currentGroupIndex - 1, previousGroup.stories.length - 1);
+        }
+    }
+
+    function renderStoryGroups(stories) {
+        storiesContainer.querySelectorAll('.feed-story:not(.feed-story-create), .feed-story-empty, .feed-story-load-error')
+            .forEach(element => element.remove());
+        storyGroups = groupStories(stories);
+        if (!storyGroups.length) {
+            const empty = document.createElement('p');
+            empty.className = 'feed-story-empty';
+            empty.textContent = 'Aucune story pour le moment. Ajoute la première !';
+            storiesContainer.appendChild(empty);
+            return;
+        }
+
+        storyGroups.forEach((group, groupIndex) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'feed-story' + (group.stories.some(story => !story.vue) ? ' story-unseen' : '');
+            card.dataset.storyGroup = groupIndex;
+
+            const cover = document.createElement('img');
+            cover.src = getMediaUrl(group.stories[group.stories.length - 1].chemin);
+            cover.alt = '';
+            cover.loading = 'lazy';
+            card.appendChild(cover);
+
+            if (group.photo_profil) {
+                const avatar = document.createElement('img');
+                avatar.className = 'feed-story-avatar';
+                avatar.src = getMediaUrl(group.photo_profil);
+                avatar.alt = '';
+                card.appendChild(avatar);
+            } else {
+                const avatar = document.createElement('span');
+                avatar.className = 'feed-story-avatar feed-story-avatar-placeholder';
+                avatar.textContent = group.auteur.charAt(0).toUpperCase();
+                card.appendChild(avatar);
+            }
+
+            const name = document.createElement('span');
+            name.textContent = group.auteur;
+            card.appendChild(name);
+            card.addEventListener('click', () => {
+                const firstUnseen = group.stories.findIndex(story => !story.vue);
+                showStory(groupIndex, firstUnseen < 0 ? 0 : firstUnseen);
+            });
+            storiesContainer.appendChild(card);
+        });
+    }
+
+    async function chargerStories(openStoryId) {
+        const loading = storiesContainer.querySelector('.feed-story-loading');
+        if (loading) loading.textContent = 'Chargement des stories...';
+        try {
+            const response = await fetch('/stories/actives/', {
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible de charger les stories.');
+            if (loading) loading.remove();
+            renderStoryGroups(Array.isArray(data.stories) ? data.stories : []);
+            if (openStoryId) {
+                const groupIndex = storyGroups.findIndex(group =>
+                    group.stories.some(story => Number(story.id) === Number(openStoryId))
+                );
+                if (groupIndex >= 0) {
+                    const storyIndex = storyGroups[groupIndex].stories.findIndex(
+                        story => Number(story.id) === Number(openStoryId)
+                    );
+                    showStory(groupIndex, storyIndex);
+                }
+            }
+        } catch (error) {
+            if (loading) loading.remove();
+            storiesContainer.querySelectorAll('.feed-story:not(.feed-story-create), .feed-story-empty, .feed-story-load-error')
+                .forEach(element => element.remove());
+            const errorBox = document.createElement('div');
+            errorBox.className = 'feed-story-load-error';
+            const text = document.createElement('span');
+            text.textContent = error.message;
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.textContent = 'Réessayer';
+            retry.addEventListener('click', () => {
+                errorBox.remove();
+                chargerStories(openStoryId);
+            });
+            errorBox.append(text, retry);
+            storiesContainer.appendChild(errorBox);
+        }
+    }
+
+    document.getElementById('feed-story-close').addEventListener('click', () => closeModal(modal));
+    document.getElementById('feed-story-previous').addEventListener('click', previousStory);
+    document.getElementById('feed-story-next').addEventListener('click', nextStory);
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeModal(modal);
+    });
+
+    /* ---------- Création d'une story ---------- */
+    const storyButton = document.getElementById('story-create-button');
+    const storyCancel = document.getElementById('story-cancel');
+    const storyCancelAction = document.getElementById('story-cancel-action');
+    storyButton.addEventListener('click', () => {
+        resetStoryForm();
+        openModal(storyFormModal);
+    });
+    storyImageInput.addEventListener('click', function () {
+        this.value = '';
+    });
+
+    function resetStoryForm() {
+        storyForm.reset();
+        storyFormFeedback.textContent = '';
+        storyPreview.hidden = true;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        storyPreviewImage.removeAttribute('src');
+    }
+
+    function cancelStoryCreation() {
+        resetStoryForm();
+        closeModal(storyFormModal);
+    }
+
+    storyCancel.addEventListener('click', cancelStoryCreation);
+    storyCancelAction.addEventListener('click', cancelStoryCreation);
+    storyFormModal.addEventListener('click', event => {
+        if (event.target === storyFormModal) cancelStoryCreation();
+    });
+
+    storyImageInput.addEventListener('change', function () {
+        storyFormFeedback.textContent = '';
+        const file = this.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            storyFormFeedback.textContent = 'Choisis une image JPG ou PNG.';
+            this.value = '';
+            storyPreview.hidden = true;
+            openModal(storyFormModal);
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            storyFormFeedback.textContent = 'L’image ne doit pas dépasser 2 Mo.';
+            this.value = '';
+            storyPreview.hidden = true;
+            openModal(storyFormModal);
+            return;
+        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        storyPreviewImage.src = previewUrl;
+        storyPreview.hidden = false;
+        openModal(storyFormModal);
+    });
+
+    storyForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (!storyImageInput.files.length) {
+            storyFormFeedback.textContent = 'Choisis une image avant de publier.';
+            return;
+        }
+        const submitButton = this.querySelector('.story-submit-button');
+        submitButton.disabled = true;
+        submitButton.textContent = 'Publication...';
+        storyFormFeedback.textContent = '';
+        try {
+            const response = await fetch(this.action, {
+                method: 'POST',
+                body: new FormData(this),
+                headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible de créer la story.');
+            resetStoryForm();
+            closeModal(storyFormModal);
+            await chargerStories(data.story_id);
+        } catch (error) {
+            storyFormFeedback.textContent = error.message;
+        } finally {
+            submitButton.disabled = false;
+            submitButton.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i> Envoyer la story';
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            if (modal.classList.contains('visible')) closeModal(modal);
+            if (storyFormModal.classList.contains('visible')) cancelStoryCreation();
+        } else if (modal.classList.contains('visible') && event.key === 'ArrowRight') {
+            nextStory();
+        } else if (modal.classList.contains('visible') && event.key === 'ArrowLeft') {
+            previousStory();
+        }
+    });
+
+    chargerStories();
+})();
+</script>
+{% endblock %}

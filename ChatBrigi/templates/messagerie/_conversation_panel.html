@@ -1,0 +1,261 @@
+<section class="conversation-panel"
+         id="conversation-page"
+         data-conversation-id="{{ conversation.id }}"
+         data-current-username="{{ request.user.username }}"
+         data-poll-url="{% url 'conversation_messages_recents' conversation.id %}"
+         data-modified-cursor="{{ poll_cursor }}"
+         data-background-preset="{{ preference_fond.fond }}"
+         data-background-image="{{ fond_image_url }}"
+         data-background-save-url="{% url 'conversation_fond_modifier' conversation.id %}"
+         data-background-image-url="{% url 'conversation_fond_image' conversation.id %}"
+         data-conversation-actions-url="{% url 'conversation_action' conversation.id %}"
+         data-conversations-url="{% url 'conversations_liste' %}{% if archivees %}?archives=1{% endif %}"
+         data-archived="{{ archivees|yesno:'true,false' }}"
+         data-message-edit-template="{% url 'message_modifier' conversation.id 999999 %}"
+         data-message-forward-template="{% url 'message_transfere' conversation.id 999999 %}"
+         data-message-actions-template="{% url 'message_action' conversation.id 999999 %}">
+    <header class="conversation-panel-header">
+        <div>
+            <h2>{% if conversation.type == "groupe" %}{{ conversation.titre }}{% else %}{{ autre.username|default:"Membre" }}{% endif %}</h2>
+        <p>
+            {% if conversation.type == "groupe" %}
+                {{ conversation.participants_lies.count }} membres
+            {% elif autre.est_en_ligne %}
+                <span class="presence-online">En ligne</span>
+            {% else %}
+                Dernière activité : {{ autre.last_seen|date:"d/m/Y H:i"|default:"indisponible" }}
+            {% endif %}
+        </p>
+        </div>
+        <div class="conversation-header-menu">
+            <button type="button" class="conversation-menu-toggle" aria-label="Ouvrir les options de conversation"
+                    aria-haspopup="menu" aria-expanded="false" title="Options de conversation">
+                <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
+            </button>
+            <div class="conversation-header-dropdown" role="menu" hidden>
+                <button type="button" data-call-type="audio" role="menuitem">
+                    <i class="fas fa-phone" aria-hidden="true"></i> Appel audio
+                </button>
+                <button type="button" data-call-type="video" role="menuitem">
+                    <i class="fas fa-video" aria-hidden="true"></i> Appel vidéo
+                </button>
+                {% if conversation.type != "groupe" %}
+                    <button type="button" class="conversation-block-button"
+                            data-block-url="{% url 'bloquer_utilisateur' autre.username %}" role="menuitem">
+                        <i class="fas fa-ban" aria-hidden="true"></i> Bloquer
+                    </button>
+                {% endif %}
+                <button type="button" data-open-background role="menuitem">
+                    <i class="fas fa-image" aria-hidden="true"></i> Thème de la conversation
+                </button>
+                {% if conversation.type == "groupe" %}
+                    <button type="button" class="conversation-leave-group-button"
+                            data-leave-group-url="{% url 'groupe_quitter' conversation.id %}" role="menuitem">
+                        <i class="fas fa-right-from-bracket" aria-hidden="true"></i> Quitter le groupe
+                    </button>
+                {% endif %}
+                <button type="button" data-conversation-action="delete" role="menuitem">
+                    <i class="fas fa-trash" aria-hidden="true"></i> Supprimer de ma liste
+                </button>
+                <button type="button" data-conversation-action="{% if archivees %}unarchive{% else %}archive{% endif %}" role="menuitem">
+                    <i class="fas fa-box-archive" aria-hidden="true"></i> {% if archivees %}Désarchiver{% else %}Archiver{% endif %}
+                </button>
+                <button type="button" data-conversation-action="{% if conversation.est_epinglee %}unpin{% else %}pin{% endif %}" role="menuitem">
+                    <i class="fas fa-thumbtack" aria-hidden="true"></i> {% if conversation.est_epinglee %}Désépingler{% else %}Épingler{% endif %}
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="conversation-thread" id="conversation-thread" aria-live="polite">
+        {% for message in page.object_list %}
+            <article class="message-bubble{% if message.expediteur_id == request.user.id %} message-own{% endif %}"
+                     data-message-id="{{ message.id }}"
+                     data-message-type="{{ message.type }}"
+                     data-message-text="{{ message.contenu }}"
+                     data-message-author="{{ message.expediteur.username|default:'Brigi+ Chat' }}"
+                     data-message-edited="{{ message.est_modifie|yesno:'true,false' }}"
+                     data-message-own="{% if message.expediteur_id == request.user.id %}true{% else %}false{% endif %}"
+                     data-message-pinned="{% if message.id in message_ids_epingles %}true{% else %}false{% endif %}">
+                <strong>{{ message.expediteur.username|default:"Brigi+ Chat" }}</strong>
+                {% if message.transfere_de %}
+                    <small class="message-forwarded-label"><i class="fas fa-share" aria-hidden="true"></i> Message transféré</small>
+                {% endif %}
+                {% if message.id in message_ids_epingles %}
+                    <small class="message-pinned-label"><i class="fas fa-thumbtack" aria-hidden="true"></i> Épinglé pour toi</small>
+                {% endif %}
+                {% if message.reponse_a and not message.reponse_a.est_supprime and message.reponse_a.id not in message_ids_masques %}
+                    <div class="message-reply-context">
+                        <strong>{{ message.reponse_a.expediteur.username|default:"Brigi+ Chat" }}</strong>
+                        <span>
+                            {% if message.reponse_a.contenu %}
+                                {{ message.reponse_a.contenu|truncatechars:120 }}
+                            {% elif message.reponse_a.type == "vocal" %}
+                                Message vocal
+                            {% elif message.reponse_a.type == "image" %}
+                                Image
+                            {% else %}
+                                Pièce jointe
+                            {% endif %}
+                        </span>
+                    </div>
+                {% endif %}
+                {% if message.type == "vocal" and message.vocal %}
+                    <audio controls preload="metadata" src="{% url 'vocal_stream' message.vocal.pk %}">Votre navigateur ne prend pas en charge l'audio.</audio>
+                    <small>Message vocal · {{ message.vocal.duree_secondes }} s</small>
+                {% elif message.contenu %}
+                    <p class="message-content">{{ message.contenu }}</p>
+                {% endif %}
+                {% if message.pieces_jointes.all %}
+                    <div class="conversation-message-attachments">
+                        {% for piece in message.pieces_jointes.all %}
+                            {% if piece.mime|slice:":6" == "image/" %}
+                                <a href="{% url 'message_piece_jointe' piece.id %}" target="_blank" rel="noopener">
+                                    <img src="{% url 'message_piece_jointe' piece.id %}" alt="{{ piece.nom_original }}" loading="lazy">
+                                </a>
+                            {% elif piece.mime|slice:":6" == "video/" %}
+                                <video controls playsinline preload="metadata">
+                                    <source src="{% url 'message_piece_jointe' piece.id %}" type="{{ piece.mime }}">
+                                    Votre navigateur ne prend pas en charge la vidéo.
+                                </video>
+                            {% else %}
+                                <a class="conversation-attachment-file" href="{% url 'message_piece_jointe' piece.id %}">
+                                    <i class="fas fa-file-arrow-down" aria-hidden="true"></i>
+                                    <span>{{ piece.nom_original }}<small>{{ piece.taille_octets|filesizeformat }}</small></span>
+                                </a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <div class="message-meta">
+                    {% if message.est_modifie %}<small class="message-edited-label">Modifié</small>{% endif %}
+                    <time>{{ message.date_envoi|date:"d/m/Y H:i" }}</time>
+                </div>
+            </article>
+        {% empty %}
+            <p class="conversation-empty">Aucun message dans cette conversation.</p>
+        {% endfor %}
+    </div>
+
+    {% if page.has_previous or page.has_next %}
+        <nav class="conversation-pagination" aria-label="Pagination des messages">
+            {% if page.has_previous %}
+                <a href="{% url 'conversation_detail' conversation.id %}?page={{ page.previous_page_number }}">Messages précédents</a>
+            {% endif %}
+            {% if page.has_next %}
+                <a href="{% url 'conversation_detail' conversation.id %}?page={{ page.next_page_number }}">Messages suivants</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+
+    <form class="conversation-compose"
+          id="message-send-form"
+          method="post"
+          action="{% url 'message_envoyer' conversation.id %}"
+          data-vocal-url="{% url 'vocal_envoyer' conversation.id %}"
+          data-vocal-stream-template="{% url 'vocal_stream' 999999 %}"
+          data-piece-stream-template="{% url 'message_piece_jointe' 999999 %}">
+        {% csrf_token %}
+        <input type="hidden" name="reply_to" id="message-reply-to">
+        <div class="message-compose-context" id="message-reply-preview" hidden>
+            <div>
+                <strong id="message-reply-author"></strong>
+                <span id="message-reply-text"></span>
+            </div>
+            <button type="button" id="message-cancel-reply" aria-label="Annuler la réponse" title="Annuler la réponse">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <label class="visually-hidden" for="message-texte">Votre message</label>
+        <div class="conversation-compose-box">
+            <label class="conversation-attachment-button" for="message-attachments" title="Joindre une image, une vidéo ou un fichier" aria-label="Joindre une image, une vidéo ou un fichier">
+                <i class="fas fa-paperclip" aria-hidden="true"></i>
+            </label>
+            <input id="message-attachments" class="conversation-attachment-input" type="file" name="attachments" multiple
+                   accept="image/jpeg,image/png,video/mp4,video/webm,video/quicktime,video/x-m4v,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+            <textarea id="message-texte" name="texte" maxlength="1000" rows="1" placeholder="Écrire un message..."></textarea>
+            <button type="button" class="conversation-voice-button" id="message-voice-button" aria-label="Enregistrer un message vocal" title="Message vocal">
+                <i class="fas fa-microphone" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="message-cancel-edit" id="message-cancel-edit" aria-label="Annuler la modification" title="Annuler" hidden>
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+            <button type="submit" class="conversation-send-button" aria-label="Envoyer le message" title="Envoyer">
+                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="conversation-attachment-preview" id="message-attachment-preview" hidden></div>
+        <div class="conversation-compose-tools">
+            <span id="message-feedback" role="status" aria-live="polite"></span>
+        </div>
+    </form>
+
+    <dialog class="message-forward-dialog" id="message-forward-dialog" aria-labelledby="message-forward-title">
+        <form id="message-forward-form" method="post">
+            {% csrf_token %}
+            <h2 id="message-forward-title">Transférer le message</h2>
+            {% if conversations_transfert %}
+                <label for="message-forward-destination">Choisir une conversation</label>
+                <select id="message-forward-destination" name="conversation_id" required>
+                    {% for destination in conversations_transfert %}
+                        <option value="{{ destination.id }}">{{ destination.nom_affiche|default:destination.titre|default:"Conversation" }}</option>
+                    {% endfor %}
+                </select>
+                <div class="message-forward-actions">
+                    <button type="button" data-close-forward>Annuler</button>
+                    <button type="submit" class="message-forward-submit">Transférer</button>
+                </div>
+            {% else %}
+                <p>Vous n’avez pas encore d’autre conversation vers laquelle transférer ce message.</p>
+                <div class="message-forward-actions">
+                    <button type="button" data-close-forward>Fermer</button>
+                </div>
+            {% endif %}
+            <span id="message-forward-feedback" role="status" aria-live="polite"></span>
+        </form>
+    </dialog>
+
+    <dialog class="conversation-background-dialog" id="conversation-background-dialog"
+            aria-labelledby="conversation-background-title">
+        <form id="conversation-background-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <header>
+                <div>
+                    <h2 id="conversation-background-title">Fond de conversation</h2>
+                    <p>Choisissez un style ou importez une image personnelle.</p>
+                </div>
+                <button type="button" class="background-dialog-close" data-close-background
+                        aria-label="Fermer" title="Fermer">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="conversation-background-presets">
+                {% for value, label in background_options %}
+                    <button type="button" class="conversation-background-option"
+                            data-background-preset="{{ value }}"
+                            aria-pressed="{% if preference_fond.fond == value and not preference_fond.image_chemin %}true{% else %}false{% endif %}">
+                        <span class="conversation-background-swatch background-{{ value }}" aria-hidden="true"></span>
+                        <span>{{ label }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+            <div class="conversation-background-upload">
+                <label for="conversation-background-file">
+                    <i class="fas fa-upload" aria-hidden="true"></i>
+                    Importer depuis mes images
+                </label>
+                <input id="conversation-background-file" type="file" name="image"
+                       accept="image/jpeg,image/png">
+                <small>JPG ou PNG · 2 Mo maximum</small>
+                <div class="conversation-background-custom-preview" id="conversation-background-custom-preview" hidden>
+                    <img id="conversation-background-preview-image" alt="Aperçu du fond importé">
+                    <button type="submit" class="conversation-background-apply" id="conversation-background-apply" hidden>
+                        Utiliser cette image
+                    </button>
+                </div>
+            </div>
+            <span class="conversation-background-feedback" id="conversation-background-feedback"
+                  role="status" aria-live="polite"></span>
+        </form>
+    </dialog>
+</section>

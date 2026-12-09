@@ -1,0 +1,185 @@
+{% extends "comptes/base.html" %}
+{% load static %}
+{% block title %}Conversation | Brigi+ Chat{% endblock %}
+
+{% block content %}
+<section class="messagerie-page" id="conversation-page" data-conversation-id="{{ conv.id }}" data-poll-url="{% url 'conversation_messages_recents' conv.id %}">
+  <header class="conv-header">
+    {% if conv.type == "groupe" %}
+      <h2>{{ conv.titre }}</h2>
+      <span class="muted small">{{ conv.participants_lies.all|length }} membres</span>
+      <button class="btn btn-sm btn-outline-secondary" data-action="quitter-groupe">Quitter</button>
+    {% else %}
+      <h2>@{{ autre.username }}</h2>
+    {% endif %}
+
+    <div class="conv-actions">
+      <button id="btnAppelAudio" class="btn btn-sm btn-outline-primary" title="Appel audio"><i class="fas fa-phone" aria-hidden="true"></i></button>
+      <button id="btnAppelVideo" class="btn btn-sm btn-outline-primary" title="Appel vidéo"><i class="fas fa-video" aria-hidden="true"></i></button>
+    </div>
+  </header>
+
+  <div class="conversation-thread" id="conversation-thread" aria-live="polite">
+    {% for message in page.object_list %}
+      <article class="message-bubble {% if message.expediteur_id == request.user.id %}message-own{% endif %}" data-message-id="{{ message.id }}">
+        <strong>{{ message.expediteur.username|default:"Brigi+ Chat" }}</strong>
+        <p>{{ message.contenu|default:"Contenu indisponible" }}</p>
+        <time>{{ message.date_envoi|date:"d/m/Y H:i" }}</time>
+      </article>
+    {% empty %}
+      <p class="conversation-empty">Aucun message dans cette conversation.</p>
+    {% endfor %}
+  </div>
+
+  <nav class="pagination" aria-label="Pagination des messages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Messages précédents</a>{% endif %}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Messages suivants</a>{% endif %}
+  </nav>
+
+  <form id="message-send-form" method="post" action="{% url 'message_envoyer' conv.id %}">
+    {% csrf_token %}
+    <label for="message-texte">Votre message</label>
+    <textarea id="message-texte" name="texte" maxlength="1000" required></textarea>
+    <button type="submit">Envoyer</button>
+    <p id="message-feedback" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+{# Overlay d'appel caché au départ #}
+{% include "messagerie/_appel_overlay.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Quitter un groupe
+document.querySelector('[data-action="quitter-groupe"]')?.addEventListener("click", async () => {
+  if (!confirm("Quitter ce groupe ?")) return;
+  const f = document.createElement("form");
+  f.method = "POST";
+  f.action = "{% url 'groupe_quitter' conv.id %}";
+  f.innerHTML = `{% csrf_token %}`;
+  document.body.appendChild(f);
+  f.submit();
+});
+
+// Envoi de message + polling (votre logique existante)
+(() => {
+  const page = document.getElementById('conversation-page');
+  const thread = document.getElementById('conversation-thread');
+  const form = document.getElementById('message-send-form');
+  const input = document.getElementById('message-texte');
+  const feedback = document.getElementById('message-feedback');
+  if (!page || !thread || !form) return;
+  const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+  const markReadUrl = '/messages/' + page.dataset.conversationId + '/lu/';
+  const markRead = () => fetch(markReadUrl, { method: 'POST', headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => {});
+  let lastId = Math.max(0, ...Array.from(thread.querySelectorAll('[data-message-id]'), n => Number(n.dataset.messageId)));
+
+  function append(item) {
+    if (thread.querySelector('[data-message-id="' + item.id + '"]')) return;
+    const article = document.createElement('article');
+    article.className = 'message-bubble' + (item.own ? ' message-own' : '');
+    article.dataset.messageId = item.id;
+    const author = document.createElement('strong'); author.textContent = item.auteur;
+    const text = document.createElement('p'); text.textContent = item.texte;
+    const time = document.createElement('time'); time.textContent = new Date(item.date).toLocaleString('fr-FR');
+    article.append(author, text, time);
+    thread.appendChild(article);
+    lastId = Math.max(lastId, item.id);
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  async function poll() {
+    try {
+      const response = await fetch(page.dataset.pollUrl + '?after=' + lastId, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!response.ok) return;
+      const data = await response.json();
+      (data.items || []).forEach(append);
+      if ((data.items || []).length) markRead();
+    } catch (_) {}
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type=submit]');
+    button.disabled = true;
+    feedback.textContent = '';
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Envoi impossible.');
+      append({ id: data.id, auteur: data.auteur, texte: data.texte, date: data.date, own: true });
+      input.value = '';
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  markRead();
+  poll();
+  setInterval(poll, 15000);
+})();
+
+// Appels audio/vidéo
+(function () {
+  const convId = {{ conv.id }};
+  const els = {
+    overlay: document.getElementById("appelOverlay"),
+    titre: document.getElementById("appelTitre"),
+    statut: document.getElementById("appelStatut"),
+    duree: document.getElementById("appelDuree"),
+    videoBox: document.getElementById("appelVideos"),
+    videoLocal: document.getElementById("appelVideoLocal"),
+    videoDistant: document.getElementById("appelVideoDistant"),
+    micro: document.getElementById("appelMicro"),
+    camera: document.getElementById("appelCamera"),
+    raccrocher: document.getElementById("appelRaccrocher"),
+  };
+  if (!els.overlay) return;
+  let appelEnCours = null;
+  const CSRF = document.querySelector('[name=csrfmiddlewaretoken]')?.value
+    || document.cookie.split('; ').find(c => c.startsWith('csrftoken='))?.split('=')[1];
+
+  async function demarrerAppel(type) {
+    els.titre.textContent = type === "video" ? "Appel vidéo" : "Appel audio";
+    els.statut.textContent = "Connexion…";
+    els.videoBox.classList.toggle("grid", type === "video");
+    els.camera.style.display = type === "video" ? "flex" : "none";
+    if (!window.BrigiAppel) { alert("Le module d'appel n'est pas chargé (appel.js manquant)."); return; }
+    appelEnCours = new window.BrigiAppel({ convId, type, role: "initiateur", els });
+    await appelEnCours.demarrer();
+  }
+
+  document.getElementById("btnAppelAudio")?.addEventListener("click", () => demarrerAppel("audio"));
+  document.getElementById("btnAppelVideo")?.addEventListener("click", () => demarrerAppel("video"));
+  els.micro?.addEventListener("click", () => appelEnCours?.toggleMedia("micro_coupe"));
+  els.camera?.addEventListener("click", () => appelEnCours?.toggleMedia("camera_coupee"));
+  els.raccrocher?.addEventListener("click", () => appelEnCours?.raccrocher());
+
+  // Récepteur : polling d'appel entrant
+  setInterval(async () => {
+    if (appelEnCours) return;
+    try {
+      const r = await fetch("{% url 'appel_en_attente' %}");
+      const data = await r.json();
+      if (!data.appel) return;
+      if (!confirm(`${data.appel.initiateur} vous appelle (${data.appel.type}). Accepter ?`)) {
+        await fetch(`/appels/${data.appel.id}/refuser/`, { method: "POST", headers: { "X-CSRFToken": CSRF } });
+        return;
+      }
+      if (!window.BrigiAppel) { alert("appel.js manquant"); return; }
+      els.titre.textContent = data.appel.type === "video" ? "Appel vidéo" : "Appel audio";
+      els.videoBox.classList.toggle("grid", data.appel.type === "video");
+      appelEnCours = new window.BrigiAppel({
+        convId: data.appel.conv_id, type: data.appel.type,
+        appelId: data.appel.id, role: "recepteur", autoAccept: true, els,
+      });
+      await appelEnCours.demarrer();
+    } catch (_) {}
+  }, 3000);
+})();
+</script>
+<script src="{% static 'js/appel.js' %}"></script>
+{% endblock %}

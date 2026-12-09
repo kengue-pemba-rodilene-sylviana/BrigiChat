@@ -1,0 +1,127 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Signalement #{{ s.id }}{% endblock %}
+
+{% block contenu %}
+<a class="back" href="{% url 'admin_signalements' %}">← Retour aux signalements</a>
+
+<div class="page-head">
+  <h1 class="h3">Signalement #{{ s.id }}</h1>
+  <div>
+    {% if s.statut == 'en_attente' %}<span class="badge badge-warning">En attente</span>
+    {% elif s.statut == 'traite' %}<span class="badge badge-success">Traité</span>
+    {% else %}<span class="badge badge-secondary">Rejeté</span>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <!-- Infos signalement -->
+  <div class="col-lg-4">
+    <div class="card">
+      <h2 class="h6 mb-2">Signalement</h2>
+      <dl class="row small">
+        <dt>Signaleur</dt><dd>{{ s.signaleur.username }}</dd>
+        <dt>Motif</dt><dd>{{ s.get_motif_display }}</dd>
+        <dt>Date</dt><dd>{{ s.date|date:"d/m/Y H:i" }}</dd>
+        <dt>Précision</dt><dd>{{ s.precision|default:"—" }}</dd>
+        <dt>Signalements du même signaleur</dt><dd>{{ historique }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- Contenu signalé -->
+  <div class="col-lg-8">
+    <div class="card">
+      <h2 class="h6 mb-2">Contenu signalé</h2>
+      {% if contenu %}
+        {% if contenu.type == "publication" %}
+          <div class="small muted">Auteur : <strong>{{ contenu.auteur.username }}</strong>
+            — {{ contenu.objet.date_creation|date:"d/m/Y H:i" }}</div>
+          <p class="mt-2">{{ contenu.objet.texte|default:"(sans texte)" }}</p>
+          {% for img in contenu.images %}
+            <a href="{{ img.chemin }}" target="_blank" rel="noopener">
+              <img src="{{ img.chemin }}" alt="" style="max-width:120px; margin:.25rem; border-radius:.4rem;">
+            </a>
+          {% endfor %}
+        {% elif contenu.type == "commentaire" %}
+          <div class="small muted">Auteur : <strong>{{ contenu.auteur.username }}</strong>
+            — {{ contenu.objet.date_creation|date:"d/m/Y H:i" }}</div>
+          <p class="mt-2">{{ contenu.objet.texte }}</p>
+        {% elif contenu.type == "profil" %}
+          <div class="small muted">Profil : <strong>{{ contenu.auteur.username }}</strong></div>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% if contenu.type == "publication" %}
+            <button class="btn btn-danger btn-sm" data-action="supprimer-pub"
+                    data-id="{{ contenu.objet.id }}">Supprimer la publication</button>
+          {% elif contenu.type == "commentaire" %}
+            <button class="btn btn-danger btn-sm" data-action="supprimer-com"
+                    data-id="{{ contenu.objet.id }}">Supprimer le commentaire</button>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="muted">Contenu introuvable (déjà supprimé ?).</p>
+      {% endif %}
+    </div>
+
+    {% if autres %}
+    <div class="card">
+      <h2 class="h6 mb-2">Autres signalements du même contenu</h2>
+      <div class="list-group">
+        {% for a in autres %}
+        <div class="list-group-item">
+          <div class="small muted" style="flex-basis:100%">{{ a.signaleur.username }} — {{ a.date|date:"d/m/Y H:i" }}
+            — {{ a.get_motif_display }}</div>
+          {% if a.precision %}<div class="small">{{ a.precision }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if s.statut == 'en_attente' %}
+    <div class="card">
+      <h2 class="h6 mb-2">Traiter</h2>
+      <form method="post" action="{% url 'admin_signalement_traiter' s.id %}">
+        {% csrf_token %}
+        <textarea name="note" class="form-control mb-2" rows="3" placeholder="Note interne (optionnel)"></textarea>
+        <div class="d-flex flex-wrap gap-2">
+          <button name="statut" value="traite" class="btn btn-success btn-sm">Marquer traité</button>
+          <button name="statut" value="rejete" class="btn btn-outline-secondary btn-sm">Rejeter</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="card small muted">
+      Traité par {{ s.traite_par.username|default:"—" }}
+      {% if s.date_traitement %}le {{ s.date_traitement|date:"d/m/Y H:i" }}{% endif %}
+      {% if s.note_traitement %}<br>Note : {{ s.note_traitement }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  if (!confirm('Confirmer la suppression ?')) return;
+  try {
+    if (btn.dataset.action === 'supprimer-pub') {
+      await adminPost(`${PREFIX}/publications/${btn.dataset.id}/supprimer/`);
+    } else if (btn.dataset.action === 'supprimer-com') {
+      const f = document.createElement('form');
+      f.method = 'POST';
+      f.action = `${PREFIX}/commentaires/${btn.dataset.id}/supprimer/`;
+      f.innerHTML = `{% csrf_token %}`;
+      document.body.appendChild(f); f.submit();
+      return;
+    }
+    adminToast('Contenu supprimé.');
+    setTimeout(() => location.reload(), 400);
+  } catch (err) { adminToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

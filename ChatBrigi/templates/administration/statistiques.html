@@ -1,0 +1,99 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Statistiques{% endblock %}
+
+{% block contenu %}
+<div class="page-head">
+  <h1 class="h3">Statistiques</h1>
+  <form method="get" class="toolbar">
+    <select name="jours" class="form-control" style="min-width:140px">
+      <option value="7" {% if jours == 7 %}selected{% endif %}>7 derniers jours</option>
+      <option value="30" {% if jours == 30 %}selected{% endif %}>30 derniers jours</option>
+      <option value="90" {% if jours == 90 %}selected{% endif %}>90 derniers jours</option>
+    </select>
+    <button class="btn btn-primary">Actualiser</button>
+  </form>
+</div>
+
+<!-- Totaux -->
+<div class="row">
+  <div class="col"><div class="card">
+    <div class="stat-label">Inscriptions</div>
+    <div class="stat-line"><span class="dot-icon "><i class="fas fa-user-plus" aria-hidden="true"></i></span><span class="stat-value">{{ totaux.inscriptions }}</span></div>
+  </div></div>
+  <div class="col"><div class="card">
+    <div class="stat-label">Publications</div>
+    <div class="stat-line"><span class="dot-icon salmon"><i class="fas fa-newspaper" aria-hidden="true"></i></span><span class="stat-value">{{ totaux.publications }}</span></div>
+  </div></div>
+  <div class="col"><div class="card">
+    <div class="stat-label">Signalements</div>
+    <div class="stat-line"><span class="dot-icon peach"><i class="fas fa-flag" aria-hidden="true"></i></span><span class="stat-value">{{ totaux.signalements }}</span></div>
+  </div></div>
+</div>
+
+<!-- Graphiques en barres (CSS pur, pas de CDN) -->
+{% for serie, titre, couleur in series %}
+{% endfor %}
+
+<div class="card">
+  <h2 class="h6 mb-2"><i class="fas fa-chart-column" aria-hidden="true"></i> Inscriptions ({{ jours }} derniers jours)</h2>
+  {% include "administration/_mini_chart.html" with serie=inscriptions couleur="#df9488" %}
+</div>
+<div class="card">
+  <h2 class="h6 mb-2"><i class="fas fa-chart-column" aria-hidden="true"></i> Publications</h2>
+  {% include "administration/_mini_chart.html" with serie=publications couleur="#8a76a8" %}
+</div>
+<div class="card">
+  <h2 class="h6 mb-2"><i class="fas fa-chart-column" aria-hidden="true"></i> Signalements</h2>
+  {% include "administration/_mini_chart.html" with serie=signalements couleur="#d9a657" %}
+</div>
+
+<div class="row mb-3">
+  <!-- Top suivis -->
+  <div class="col-lg-6">
+    <div class="card">
+      <h2 class="h6 mb-2">Top 10 utilisateurs les plus suivis</h2>
+      <div class="list-group">
+        {% for u in top_suivis %}
+        <div class="list-group-item">
+          <span class="who"><span class="avatar" aria-hidden="true">{{ u.username|first }}</span><a class="fw-semibold" href="{% url 'admin_utilisateur_detail' u.id %}">{{ u.username }}</a></span>
+          <span class="small muted">{{ u.nb }} abonné{{ u.nb|pluralize }}</span>
+        </div>
+        {% empty %}
+        <div class="small muted">Aucune donnée.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top pubs -->
+  <div class="col-lg-6">
+    <div class="card">
+      <h2 class="h6 mb-2">Top 10 publications les plus likées</h2>
+      <div class="list-group">
+        {% for p in top_pubs %}
+        <div class="list-group-item">
+          <div class="small muted">{{ p.auteur.username }} — {{ p.date_creation|date:"d/m/Y" }}</div>
+          <div>{{ p.texte|truncatechars:80|default:"(sans texte)" }}</div>
+          <span class="small muted">{{ p.nb_likes }} like{{ p.nb_likes|pluralize }}</span>
+        </div>
+        {% empty %}
+        <div class="small muted">Aucune donnée.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Répartition par rôle -->
+<div class="card">
+  <h2 class="h6 mb-2">Répartition par rôle</h2>
+  <div class="list-group">
+    {% for r in repartition_roles %}
+    <div class="list-group-item">
+      <span class="fw-semibold">{{ r.role|capfirst }}</span>
+      <span class="small muted">{{ r.n }} utilisateur{{ r.n|pluralize }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

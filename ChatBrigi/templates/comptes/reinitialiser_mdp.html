@@ -1,0 +1,29 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nouveau mot de passe — Brigi+ Chat</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
+</head>
+<body>
+<button type="button" class="theme-toggle standalone-theme-toggle" id="themeToggle" aria-label="Activer le thème sombre"><span id="themeIcon"><i class="fas fa-moon" aria-hidden="true"></i></span></button>
+<form method="post" action="/reinitialiser/{{ token }}/" novalidate>
+  {% csrf_token %}
+  <h1>Nouveau mot de passe</h1>
+
+  {% if erreur %}<p class="err">{{ erreur }}</p>{% endif %}
+
+  <label>Nouveau mot de passe
+    <input type="password" name="password" minlength="8" required autocomplete="new-password">
+  </label>
+  <label>Confirmation
+    <input type="password" name="password2" minlength="8" required autocomplete="new-password">
+  </label>
+
+  <button type="submit">Réinitialiser</button>
+</form>
+<script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

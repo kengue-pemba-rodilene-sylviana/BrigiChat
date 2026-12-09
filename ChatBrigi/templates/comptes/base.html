@@ -1,0 +1,163 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f6df5">
+
+    <title>{% block title %}Brigi+ Chat{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
+</head>
+
+<body class="{% if request.session.admin_authenticated %}is-admin{% else %}is-client{% endif %}" data-presence-enabled="{% if request.session.user_id and request.user.role == 'client' %}true{% else %}false{% endif %}">
+    <header class="topbar">
+        <div class="topbar-inner">
+
+            <a href="/" class="brand">
+                <span class="brand-icon">B+</span>
+                <span>Brigi<span class="brand-highlight">Chat</span></span>
+            </a>
+
+            {% if not request.session.admin_authenticated and request.session.user_id %}
+                <form class="topbar-search" action="{% url 'recherche_utilisateurs' %}" method="get" role="search">
+                    <label class="visually-hidden" for="global-search">Rechercher un membre</label>
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="global-search" type="search" name="q" placeholder="Rechercher un membre">
+                </form>
+            {% endif %}
+
+            <button class="menu-toggle"
+                    id="menuToggle"
+                    type="button"
+                    aria-label="Ouvrir le menu"
+                    aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="main-nav" id="mainNav">
+                {% if request.session.admin_authenticated %}
+                    <a href="{% url 'admin_dashboard' %}" class="nav-link"><i class="fas fa-gauge-high" aria-hidden="true"></i><span>Tableau de bord</span></a>
+                    <a href="{% url 'admin_utilisateurs' %}" class="nav-link"><i class="fas fa-users" aria-hidden="true"></i><span>Utilisateurs</span></a>
+                    <a href="{% url 'admin_signalements' %}" class="nav-link"><i class="fas fa-flag" aria-hidden="true"></i><span>Signalements</span></a>
+                {% else %}
+                    <a href="/amis/" class="nav-link{% if '/amis/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-users" aria-hidden="true"></i></span><span>Amis</span></a>
+                    <a href="/fil/" class="nav-link{% if '/fil/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-house" aria-hidden="true"></i></span><span>Accueil</span></a>
+                    <a href="/reels/" class="nav-link{% if '/reels/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-film" aria-hidden="true"></i></span><span>Reels</span></a>
+                    <a href="/messages/" class="nav-link{% if '/messages/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-envelope" aria-hidden="true"></i></span><span>Messages</span><span class="nav-badge" id="unread-messages-count" hidden></span></a>
+                    <a href="/notifications/" class="nav-link{% if '/notifications/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-bell" aria-hidden="true"></i></span><span>Notifications</span><span class="nav-badge" id="unread-notifications-count" hidden></span></a>
+                {% endif %}
+            </nav>
+
+            <div class="topbar-actions">
+                {% if request.session.user_id %}
+                    <a href="/profil/{{ request.user.username }}/"
+                       class="profile-shortcut">
+                        <span class="profile-avatar">
+                            {{ request.user.username|first|upper }}
+                        </span>
+                        <span class="profile-name">
+                            {{ request.user.username }}
+                        </span>
+                    </a>
+
+                    <form method="post" action="{% if request.session.admin_authenticated %}{% url 'admin_deconnexion' %}{% else %}/deconnexion/{% endif %}" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-button"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Déconnexion</button>
+                    </form>
+                {% else %}
+                    <a href="/connexion/" class="login-button">Connexion</a>
+                    <a href="/inscription/" class="register-button">Inscription</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>© {% now "Y" %} Brigi+ Chat · Connectons-nous autrement.</p>
+    </footer>
+
+    <script src="{% static 'js/app.js' %}"></script>
+    <script>
+        (function () {
+        const badge = document.getElementById("badge-signalements");
+        if (!badge) return;
+        async function refresh() {
+            try {
+            const r = await fetch("{% url 'admin_counts' %}", {
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+            });
+            if (!r.ok) return;
+            const data = await r.json();
+            const n = data.signalements_en_attente || 0;
+            if (n > 0) { badge.textContent = n; badge.style.display = "inline-block"; }
+            else { badge.style.display = "none"; }
+            } catch (_) {}
+        }
+        refresh();
+        setInterval(refresh, 30000);
+        })();
+</script>
+    <script>
+        (function () {
+            const themeKey = "brigichat-theme";
+            const button = document.getElementById("themeToggle");
+            const icon = document.getElementById("themeIcon");
+            const label = document.getElementById("themeLabel");
+            let storedTheme = "light";
+
+            try {
+                const savedTheme = localStorage.getItem(themeKey);
+                if (savedTheme === "light" || savedTheme === "dark") storedTheme = savedTheme;
+            } catch (error) {
+                console.error("Impossible de lire le thème enregistré.", error);
+            }
+
+            function applyTheme(theme) {
+                document.documentElement.setAttribute("data-theme", theme);
+                if (!button) return;
+                const dark = theme === "dark";
+                const nextLabel = dark ? "Activer le thème clair" : "Activer le thème sombre";
+                button.setAttribute("aria-label", nextLabel);
+                button.setAttribute("title", nextLabel);
+                button.setAttribute("aria-pressed", String(dark));
+                if (label) label.textContent = nextLabel;
+                if (icon) {
+                    icon.innerHTML = dark
+                        ? '<i class="fas fa-sun" aria-hidden="true"></i>'
+                        : '<i class="fas fa-moon" aria-hidden="true"></i>';
+                }
+            }
+
+            applyTheme(storedTheme);
+            if (button) {
+                button.addEventListener("click", function () {
+                    const nextTheme = document.documentElement.getAttribute("data-theme") === "dark"
+                        ? "light"
+                        : "dark";
+                    applyTheme(nextTheme);
+                    try {
+                        localStorage.setItem(themeKey, nextTheme);
+                    } catch (error) {
+                        console.error("Impossible d’enregistrer le thème choisi.", error);
+                    }
+                });
+            }
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

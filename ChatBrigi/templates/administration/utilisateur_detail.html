@@ -1,0 +1,141 @@
+{% extends "administration/base_admin.html" %}
+{% block titre %}Utilisateur · {{ cible.username }}{% endblock %}
+
+{% block contenu %}
+<a class="back" href="{% url 'admin_utilisateurs' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à la liste</a>
+<div class="page-head">
+  <div class="who">
+    <span class="avatar" aria-hidden="true">{{ cible.username|first }}</span>
+    <div>
+      <h1 class="h3">{{ cible.username }}</h1>
+      <div class="muted small">{{ cible.email }}</div>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if cible.is_blocked %}
+      <button class="btn btn-success btn-sm" data-action="debloquer" data-id="{{ cible.id }}">
+        <i class="fas fa-lock-open" aria-hidden="true"></i> Débloquer
+      </button>
+    {% else %}
+      <button class="btn btn-warning btn-sm" data-action="bloquer" data-id="{{ cible.id }}"
+              {% if cible.id == request.user.id %}disabled{% endif %}>
+        <i class="fas fa-lock" aria-hidden="true"></i> Bloquer
+      </button>
+    {% endif %}
+    {% if cible.role != 'admin' %}
+      <button class="btn btn-primary btn-sm" data-action="promouvoir" data-id="{{ cible.id }}">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i> Promouvoir
+      </button>
+    {% endif %}
+    <button class="btn btn-danger btn-sm" data-action="supprimer" data-id="{{ cible.id }}"
+            {% if cible.id == request.user.id %}disabled{% endif %}>
+      <i class="fas fa-trash-can" aria-hidden="true"></i> Supprimer
+    </button>
+  </div>
+</div>
+
+<div class="row">
+  <!-- Infos -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h6 mb-2">Informations</h2>
+        <dl class="row small">
+          <dt>Rôle</dt><dd>
+            {% if cible.role == 'admin' %}Administrateur{% elif cible.role == 'client' %}Client{% else %}Visiteur{% endif %}
+          </dd>
+          <dt>Statut</dt><dd>
+            {% if cible.is_blocked %}Bloqué{% elif not cible.is_active %}Inactif{% else %}Actif{% endif %}
+          </dd>
+          <dt>E-mail vérifié</dt><dd>{{ cible.email_verifie|yesno:"Oui,Non" }}</dd>
+          <dt>Google lié</dt><dd>{{ cible.google_id|yesno:"Oui,Non" }}</dd>
+          <dt>Inscription</dt><dd>{{ cible.date_inscription|date:"d/m/Y H:i" }}</dd>
+          <dt>Dernière activité</dt><dd>{{ cible.last_seen|date:"d/m/Y H:i" }}</dd>
+          {% if cible.ville %}<dt>Ville</dt><dd>{{ cible.ville }}</dd>{% endif %}
+          {% if cible.profession %}<dt>Profession</dt><dd>{{ cible.profession }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publications -->
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6 mb-2">Publications récentes ({{ publications|length }})</h2>
+        <div class="list-group">
+          {% for p in publications %}
+          <div class="list-group-item">
+            <div class="d-flex flex-grow justify-between gap-2">
+              <div class="flex-grow">
+                <div class="small muted">{{ p.date_creation|date:"d/m/Y H:i" }}</div>
+                <div>{{ p.texte|truncatechars:160|default:"(sans texte)" }}</div>
+              </div>
+              <button class="btn btn-sm btn-outline-danger" title="Supprimer la publication" aria-label="Supprimer la publication"
+                      data-action="supprimer-pub" data-id="{{ p.id }}">
+                <i class="fas fa-trash-can" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          {% empty %}
+          <div class="muted small">Aucune publication.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Signalements -->
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6 mb-2">Signalements liés ({{ signalements|length }})</h2>
+        <div class="list-group">
+          {% for s in signalements %}
+          <div class="list-group-item">
+            <div>
+              <span class="badge badge-soft">{{ s.get_motif_display }}</span>
+              <span class="badge badge-secondary">{{ s.get_statut_display }}</span>
+              <div class="small muted mt-1">{{ s.date|date:"d/m/Y H:i" }} — par {{ s.signaleur.username }}</div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="muted small">Aucun signalement.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ADMIN_PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
+const ROUTES = {
+  bloquer:    id => `${ADMIN_PREFIX}/utilisateurs/${id}/bloquer/`,
+  debloquer:  id => `${ADMIN_PREFIX}/utilisateurs/${id}/debloquer/`,
+  promouvoir: id => `${ADMIN_PREFIX}/utilisateurs/${id}/promouvoir/`,
+  supprimer:  id => `${ADMIN_PREFIX}/utilisateurs/${id}/supprimer/`,
+};
+const ROUTE_SUPPRIMER_PUB = id => `${ADMIN_PREFIX}/publications/${id}/supprimer/`;
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, id } = btn.dataset;
+  if ((action === 'supprimer' || action === 'supprimer-pub') && !confirm('Confirmer la suppression ?')) return;
+  try {
+    if (action === 'supprimer-pub') {
+      await adminPost(ROUTE_SUPPRIMER_PUB(id));
+      btn.closest('.list-group-item').remove();
+      adminToast('Publication supprimée.');
+      return;
+    }
+    await adminPost(ROUTES[action](id));
+    adminToast('Action effectuée.');
+    setTimeout(() => location.reload(), 400);
+  } catch (err) {
+    adminToast(err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

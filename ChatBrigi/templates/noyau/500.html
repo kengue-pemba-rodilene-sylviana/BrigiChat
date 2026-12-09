@@ -1,0 +1,9 @@
+{% extends "noyau/_erreur_base.html" %}
+
+{% block titre %}Erreur interne{% endblock %}
+{% block code %}500{% endblock %}
+{% block titre_visible %}Une erreur est survenue{% endblock %}
+{% block message %}
+  Le serveur a rencontré un problème inattendu.
+  Nos équipes en sont informées. Réessayez dans quelques instants.
+{% endblock %}
