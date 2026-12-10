@@ -1,6 +1,5 @@
 from pathlib import Path
 import os
-from urllib.parse import urlparse, unquote
 try:
     from dotenv import load_dotenv
     env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -70,31 +69,16 @@ TEMPLATES = [
 WSGI_APPLICATION = "BrigiChat.wsgi.application"
 
 
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-if DATABASE_URL:
-    parsed_db = urlparse(DATABASE_URL)
-    if parsed_db.scheme not in {"postgres", "postgresql", "postgresql+psycopg"}:
-        raise ValueError("DATABASE_URL doit pointer vers PostgreSQL.")
-    DATABASES = {"default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": unquote(parsed_db.path.lstrip("/")),
-        "USER": unquote(parsed_db.username or ""),
-        "PASSWORD": unquote(parsed_db.password or ""),
-        "HOST": parsed_db.hostname or "",
-        "PORT": str(parsed_db.port or 5432),
-        "CONN_MAX_AGE": 600,
-        "OPTIONS": {"sslmode": "require"} if not DEBUG else {},
-    }}
-else:
-    if not DEBUG:
-        raise ValueError("DATABASE_URL PostgreSQL est obligatoire en production.")
-    DATABASES = {"default": {
+# Base de données SQLite
+DATABASES = {
+    "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
-    }}
+        "OPTIONS": {
+            "timeout": 20,
+        },
+    }
+}
 
 GOOGLE_OAUTH = {
     "client_id": os.environ.get("GOOGLE_CLIENT_ID", ""),
