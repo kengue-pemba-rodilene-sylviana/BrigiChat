@@ -118,18 +118,18 @@
         </div>
 
         <div class="profile-stats">
-            <div class="profile-stat">
+            <a class="profile-stat profile-stat-link" href="#profile-publications">
                 <strong>{{ nb_publications }}</strong> Publications
-            </div>
-            <div class="profile-stat">
+            </a>
+            <a class="profile-stat profile-stat-link" href="{% url 'profil_amis' profil.username %}">
                 <strong>{{ nb_amis }}</strong> Amis
-            </div>
-            <div class="profile-stat">
-                <strong><a href="{% url 'profil_abonnes' profil.username %}">{{ nb_abonnes }}</a></strong> Abonnés
-            </div>
-            <div class="profile-stat">
-                <strong><a href="{% url 'profil_abonnements' profil.username %}">{{ nb_abonnements }}</a></strong> Abonnements
-            </div>
+            </a>
+            <a class="profile-stat profile-stat-link" href="{% url 'profil_abonnes' profil.username %}">
+                <strong>{{ nb_abonnes }}</strong> Abonnés
+            </a>
+            <a class="profile-stat profile-stat-link" href="{% url 'profil_abonnements' profil.username %}">
+                <strong>{{ nb_abonnements }}</strong> Abonnements
+            </a>
         </div>
 
     </div>

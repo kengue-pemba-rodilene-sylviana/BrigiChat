@@ -1,4 +1,4 @@
-
+from types import SimpleNamespace
 from django.conf import settings
 from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
@@ -1261,6 +1261,15 @@ def relations_utilisateur(request, username, type_relation):
         relations = Abonnement.objects.filter(abonne=cible, suivi__is_active=True, suivi__is_blocked=False).select_related("suivi").order_by("-date")
         membres = [relation.suivi for relation in relations]
         titre = f"Abonnements de {cible.username}"
+    elif type_relation == "amis":
+        membres = Utilisateur.objects.filter(
+            abonnements__suivi=cible,
+            abonnes__abonne=cible,
+            role=Utilisateur.ROLE_CLIENT,
+            is_active=True,
+            is_blocked=False,
+        ).distinct().order_by("username")
+        titre = f"Amis de {cible.username}"
     else:
         raise Http404
     return render(request, "comptes/relations.html", {"membres": membres, "titre": titre, "profil": cible})
@@ -1324,58 +1333,94 @@ def _amis_pour_client(request):
 
 @client_required
 def reels(request):
+    """Fil unique : Reels + vidéos des publications, amis ou non."""
+    exclus = _ids_bloques(request.user)
+
     reels_qs = Reel.objects.filter(
-        est_actif=True
-    ).select_related(
-        "auteur"
-    ).prefetch_related(
-        Prefetch(
-            "commentaires",
-            queryset=CommentaireReel.objects.select_related("auteur").order_by("date_creation"),
-            to_attr="commentaires_liste",
-        ),
-        "likes__utilisateur"
-    ).annotate(
-        nb_commentaires=Count(
-            "commentaires",
-            filter=Q(commentaires__est_supprime=False),
-        )
-    ).order_by("-date_creation")
+        est_actif=True, auteur__is_active=True, auteur__is_blocked=False,
+    ).exclude(auteur_id__in=exclus)
+    videos_qs = VideoPublication.objects.filter(
+        publication__est_supprimee=False,
+        publication__auteur__is_active=True,
+        publication__auteur__is_blocked=False,
+    ).exclude(publication__auteur_id__in=exclus)
 
-    page = Paginator(reels_qs, 10).get_page(
-        request.GET.get("page", 1)
-    )
+    # On trie d'abord des références légères, puis on charge la page demandée.
+    references = [(date, "reel", pk) for pk, date in reels_qs.values_list("pk", "date_creation")]
+    references += [
+        (date, "pub", pk)
+        for pk, date in videos_qs.values_list("pk", "publication__date_creation")
+    ]
+    references.sort(reverse=True)
+    page = Paginator(references, 10).get_page(request.GET.get("page", 1))
 
-    for reel in page.object_list:
-        commentaires = reel.commentaires_liste
-        par_id = {commentaire.pk: commentaire for commentaire in commentaires}
-        reel.commentaires_principaux = []
-        for commentaire in commentaires:
-            commentaire.reponses_affichees = []
-        for commentaire in commentaires:
-            parent = par_id.get(commentaire.parent_id)
-            if parent:
-                parent.reponses_affichees.append(commentaire)
-            else:
-                reel.commentaires_principaux.append(commentaire)
+    reels_page = reels_qs.select_related("auteur").in_bulk(
+        [pk for _, genre, pk in page.object_list if genre == "reel"])
+    videos_page = videos_qs.select_related("publication__auteur").in_bulk(
+        [pk for _, genre, pk in page.object_list if genre == "pub"])
 
-    reels_ids = [reel.id for reel in page.object_list]
+    elements = []
+    for _, genre, pk in page.object_list:
+        if genre == "reel":
+            objet = reels_page.get(pk)
+            if not objet:
+                continue
+            source, video = objet, objet.video
+            commentaires = CommentaireReel.objects.filter(reel=objet)
+            likes = LikeReel.objects.filter(reel=objet)
+            cle = str(objet.pk)
+            url_like = reverse("reel_liker", args=[objet.pk])
+            url_commenter = reverse("reel_commenter", args=[objet.pk])
+            route_supprimer = "reel_commentaire_supprimer"
+        else:
+            objet = videos_page.get(pk)
+            if not objet:
+                continue
+            source, video = objet.publication, objet.chemin
+            commentaires = Commentaire.objects.filter(publication=source)
+            likes = Like.objects.filter(publication=source)
+            cle = f"p{objet.pk}"
+            url_like = reverse("publication_liker", args=[source.pk])
+            url_commenter = reverse("commentaire_creer", args=[source.pk])
+            route_supprimer = "commentaire_supprimer"
 
-    reels_aimes = set(
-        LikeReel.objects.filter(
-            utilisateur=request.user,
-            reel_id__in=reels_ids
-        ).values_list("reel_id", flat=True)
-    )
+        commentaires = list(commentaires.select_related("auteur").order_by("date_creation"))
+        visibles = _indexer_commentaires(commentaires)[0]
+        par_id = {c.pk: c for c in commentaires}
+        principaux = []
+        for c in commentaires:
+            c.reponses_affichees = []
+        for c in commentaires:
+            if c.pk not in visibles:
+                continue
+            parent = par_id.get(c.parent_id)
+            (parent.reponses_affichees if parent else principaux).append(c)
 
-    return render(
-        request,
-        "comptes/reels.html",
-        {
-            "reels": page,
-            "reels_aimes": reels_aimes,
-        }
-    )
+        elements.append(SimpleNamespace(
+            id=cle,
+            auteur=source.auteur,
+            auteur_id=source.auteur_id,
+            video=video,
+            texte=source.texte,
+            date_creation=source.date_creation,
+            aime=likes.filter(utilisateur=request.user).exists(),
+            nb_likes=likes.count(),
+            nb_commentaires=sum(not c.est_supprime for c in commentaires),
+            commentaires_principaux=principaux,
+            url_like=url_like,
+            url_commenter=url_commenter,
+            route_supprimer=route_supprimer,
+        ))
+
+    page.object_list = elements
+    reels_suivis = set(Abonnement.objects.filter(
+        abonne=request.user,
+        suivi_id__in={e.auteur_id for e in elements},
+    ).values_list("suivi_id", flat=True))
+
+    return render(request, "comptes/reels.html", {
+        "reels": page, "reels_suivis": reels_suivis,
+    })
 
 @client_required
 @require_http_methods(["GET", "POST"])

@@ -4,7 +4,15 @@
 {% block title %}Brigi Reels | BrigiChat{% endblock %}
 
 {% block extra_css %}
-
+<style>
+/* Vidéo au centre : un espace à gauche équilibre la colonne d'actions de droite */
+body.is-client:has(.reels-page) .reel-slide .reel-stage{ justify-content:center; padding:8px 100px; }
+body.is-client:has(.reels-page) .reel-slide .reel-stage::before{ content:""; flex:0 0 62px; }
+@media(max-width:700px){
+    body.is-client:has(.reels-page) .reel-slide .reel-stage{ padding:0; }
+    body.is-client:has(.reels-page) .reel-slide .reel-stage::before{ display:none; }
+}
+</style>
 {% endblock %}
 
 {% block content %}
@@ -51,92 +59,135 @@
         </div>
     </dialog>
 
-    <div class="reels-layout">
+    <a class="reel-exit" href="{% url 'fil' %}" aria-label="Retour au fil">
+        <i class="fas fa-xmark" aria-hidden="true"></i>
+    </a>
 
-        <div class="reels-feed">
-
+    <div class="reels-layout reel-viewer-layout">
+        <div class="reels-feed reel-viewer-feed" id="reelsFeed" aria-label="Fil des Reels">
             {% for reel in reels %}
-                <article class="reel-card" id="reel-{{ reel.id }}">
-
-                    <div class="reel-author">
-                        <div class="reel-avatar">
-                            {% if reel.auteur.photo_profil %}
-                                <img src="{{ MEDIA_URL }}{{ reel.auteur.photo_profil }}"
-                                     alt="Photo de profil">
+                <article class="reel-card reel-slide" id="reel-{{ reel.id }}" data-reel-slide>
+                    <div class="reel-stage">
+                        <div class="reel-video-container">
+                            {% if reel.video %}
+                                <video class="reel-video"
+                                       {% if forloop.first %}autoplay{% endif %}
+                                       muted
+                                       loop
+                                       playsinline
+                                       preload="metadata"
+                                       aria-label="Reel de {{ reel.auteur.username }}">
+                                    <source src="{{ MEDIA_URL }}{{ reel.video }}">
+                                    Ton navigateur ne prend pas en charge la vidéo.
+                                </video>
+                                <button type="button"
+                                        class="reel-sound-toggle"
+                                        aria-label="Activer le son"
+                                        aria-pressed="false">
+                                    <i class="fas fa-volume-xmark" aria-hidden="true"></i>
+                                </button>
+                                <button type="button"
+                                        class="reel-play-toggle"
+                                        aria-label="Mettre en pause">
+                                    <i class="fas fa-pause" aria-hidden="true"></i>
+                                </button>
+                                <p class="reel-play-feedback" role="status" aria-live="polite"></p>
                             {% else %}
-                                {{ reel.auteur.username|first|upper }}
+                                <p class="reel-unavailable">Vidéo non disponible</p>
                             {% endif %}
-                        </div>
 
-                        <div class="reel-author-info">
-                            <strong>{{ reel.auteur.username }}</strong>
-                            <small>{{ reel.date_creation|date:"d/m/Y à H:i" }}</small>
-                        </div>
-                    </div>
-
-                    <div class="reel-video-container">
-                        {% if reel.video %}
-                            <video class="reel-video"
-                                   controls
-                                   playsinline
-                                   preload="metadata">
-                                <source src="{{ MEDIA_URL }}{{ reel.video }}">
-                                Ton navigateur ne prend pas en charge la vidéo.
-                            </video>
-                        {% else %}
-                            <p style="color:white;padding:50px;">
-                                Vidéo non disponible
-                            </p>
-                        {% endif %}
-                    </div>
-
-                    {% if reel.texte %}
-                        <div class="reel-description">
-                            {{ reel.texte|linebreaksbr }}
-                        </div>
-                    {% endif %}
-
-                    <div class="reel-actions">
-
-                        <form method="POST"
-                              action="{% url 'reel_liker' reel.id %}"
-                              class="reel-like-form">
-                            {% csrf_token %}
-
-                            <button type="submit"
-                                    class="reel-action reel-like-button {% if reel.id in reels_aimes %}active{% endif %}"
-                                    aria-pressed="{% if reel.id in reels_aimes %}true{% else %}false{% endif %}">
-                                {% if reel.id in reels_aimes %}
-                                    <i class="fas fa-heart" aria-hidden="true"></i>
-                                    <span class="reel-like-label">Je n'aime plus</span>
-                                {% else %}
-                                    <i class="far fa-heart" aria-hidden="true"></i>
-                                    <span class="reel-like-label">J'aime</span>
+                            <div class="reel-caption">
+                                <div class="reel-author">
+                                    <a class="reel-avatar" href="{% url 'profil' reel.auteur.username %}">
+                                        {% if reel.auteur.photo_profil %}
+                                            <img src="{{ MEDIA_URL }}{{ reel.auteur.photo_profil }}"
+                                                 alt="Photo de {{ reel.auteur.username }}">
+                                        {% else %}
+                                            {{ reel.auteur.username|first|upper }}
+                                        {% endif %}
+                                    </a>
+                                    <div class="reel-author-info">
+                                        <div class="reel-author-line">
+                                            <a href="{% url 'profil' reel.auteur.username %}">
+                                                <strong>{{ reel.auteur.username }}</strong>
+                                            </a>
+                                            <i class="fas fa-earth-americas reel-public-icon"
+                                               title="Reel public" aria-label="Reel public"></i>
+                                            {% if request.user.id != reel.auteur_id %}
+                                                {% if reel.auteur_id in reels_suivis %}
+                                                    <span class="reel-following-label">· Abonné</span>
+                                                {% else %}
+                                                    <form class="reel-follow-form"
+                                                          method="post"
+                                                          action="{% url 'abonner' reel.auteur.username %}">
+                                                        {% csrf_token %}
+                                                        <span aria-hidden="true">·</span>
+                                                        <button class="reel-follow-button" type="submit">Suivre</button>
+                                                        <span class="reel-follow-feedback" role="alert"
+                                                              aria-live="polite"></span>
+                                                    </form>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+                                        <small>{{ reel.date_creation|date:"d/m/Y à H:i" }}</small>
+                                    </div>
+                                </div>
+                                {% if reel.texte %}
+                                    <p class="reel-description">{{ reel.texte|linebreaksbr }}</p>
                                 {% endif %}
-                                <span class="reel-like-count" aria-live="polite">({{ reel.likes.count }})</span>
+                            </div>
+                        </div>
+
+                        <div class="reel-actions" aria-label="Actions du Reel">
+                            <form method="POST"
+                                  action="{{ reel.url_like }}"
+                                  class="reel-like-form">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="reel-action reel-like-button {% if reel.aime %}active{% endif %}"
+                                        aria-label="{% if reel.aime %}Retirer le J'aime{% else %}Aimer le Reel{% endif %}"
+                                        aria-pressed="{% if reel.aime %}true{% else %}false{% endif %}">
+                                    {% if reel.aime %}
+                                        <i class="fas fa-thumbs-up" aria-hidden="true"></i>
+                                        <span class="reel-like-label">Je n'aime plus</span>
+                                    {% else %}
+                                        <i class="far fa-thumbs-up" aria-hidden="true"></i>
+                                        <span class="reel-like-label">J'aime</span>
+                                    {% endif %}
+                                    <span class="reel-like-count"
+                                          data-reel-count="{{ reel.nb_likes }}"
+                                          aria-live="polite">{{ reel.nb_likes }}</span>
+                                </button>
+                                <span class="reel-feedback" role="alert" aria-live="polite"></span>
+                            </form>
+
+                            <button type="button"
+                                    class="reel-action reel-comment-count"
+                                    id="reel-comment-count-{{ reel.id }}"
+                                    aria-label="Afficher {{ reel.nb_commentaires }} commentaires"
+                                    aria-expanded="false"
+                                    aria-controls="reel-comment-dialog-{{ reel.id }}">
+                                <i class="far fa-comment" aria-hidden="true"></i>
+                                <span class="reel-action-count"
+                                      data-reel-count="{{ reel.nb_commentaires }}">{{ reel.nb_commentaires }}</span>
+                                <span class="reel-action-label">Commentaires</span>
                             </button>
-                            <span class="reel-feedback" role="alert" aria-live="polite"></span>
-                        </form>
 
-                        <button type="button"
-                                class="reel-action"
-                                onclick="partagerReel('{{ reel.id }}')">
-                            <i class="fas fa-share-nodes" aria-hidden="true"></i> Partager
-                        </button>
-
-                        <button type="button"
-                                class="reel-action reel-comment-count"
-                                id="reel-comment-count-{{ reel.id }}"
-                                aria-expanded="false"
-                                aria-controls="reel-comment-dialog-{{ reel.id }}">
-                            <i class="fas fa-comment-dots" aria-hidden="true"></i> {{ reel.nb_commentaires }} commentaire(s)
-                        </button>
+                            <button type="button"
+                                    class="reel-action reel-share-button"
+                                    aria-label="Partager ce Reel"
+                                    onclick="partagerReel('{{ reel.id }}')">
+                                <i class="fas fa-share" aria-hidden="true"></i>
+                                <span class="reel-action-label">Partager</span>
+                            </button>
+                        </div>
                     </div>
 
                     <dialog class="reel-comments-dialog"
                             id="reel-comment-dialog-{{ reel.id }}"
                             aria-labelledby="reel-comment-title-{{ reel.id }}"
-                            data-delete-url-template="{% url 'reel_commentaire_supprimer' 0 %}">
+                            data-key="{{ reel.id }}"
+                            data-delete-url-template="{% url reel.route_supprimer 0 %}">
                         <div class="reel-comments-header">
                             <h2 id="reel-comment-title-{{ reel.id }}">Commentaires</h2>
                             <button type="button"
@@ -156,7 +207,7 @@
 
                         <form class="reel-root-comment-form"
                               method="post"
-                              action="{% url 'reel_commenter' reel.id %}"
+                              action="{{ reel.url_commenter }}"
                               data-reel-id="{{ reel.id }}">
                             {% csrf_token %}
                             <input type="text"
@@ -175,7 +226,6 @@
                 </article>
 
             {% empty %}
-
                 <div class="reels-empty">
                     <div style="font-size:48px;"><i class="fas fa-video" aria-hidden="true"></i></div>
                     <h2>Aucun Reel pour le moment</h2>
@@ -183,46 +233,34 @@
                 </div>
 
             {% endfor %}
-
-            {% if reels.has_other_pages %}
-                <div style="display:flex;justify-content:center;gap:15px;padding:15px;">
-                    {% if reels.has_previous %}
-                        <a href="?page={{ reels.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
-                    {% endif %}
-
-                    <span style="color:var(--muted);">
-                        Page {{ reels.number }} / {{ reels.paginator.num_pages }}
-                    </span>
-
-                    {% if reels.has_next %}
-                        <a href="?page={{ reels.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                    {% endif %}
-                </div>
-            {% endif %}
-
         </div>
-
-        <aside class="reels-sidebar">
-            <h3>À propos des Reels</h3>
-            <p>
-                Les Reels permettent de partager des vidéos courtes,
-                de découvrir des créations et de suivre les moments
-                de la communauté BrigiChat.
-            </p>
-            <p>
-                Publie tes vidéos, partage tes idées et échange
-                avec les autres membres.
-            </p>
-        </aside>
-
     </div>
+
+    {% if reels.object_list %}
+        <nav class="reel-navigation" aria-label="Naviguer entre les Reels">
+            <button type="button"
+                    class="reel-navigation-button"
+                    data-reel-direction="previous"
+                    data-page-url="{% if reels.has_previous %}?page={{ reels.previous_page_number }}{% endif %}"
+                    aria-label="Reel précédent">
+                <i class="fas fa-chevron-up" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    class="reel-navigation-button"
+                    data-reel-direction="next"
+                    data-page-url="{% if reels.has_next %}?page={{ reels.next_page_number }}{% endif %}"
+                    aria-label="Reel suivant">
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
+        </nav>
+    {% endif %}
 </section>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 function partagerReel(id) {
-    const url = window.location.origin + "/reels/#reel-" + id;
+    const url = window.location.origin + window.location.pathname + window.location.search + "#reel-" + id;
 
     if (navigator.share) {
         navigator.share({
@@ -252,15 +290,150 @@ document.addEventListener("DOMContentLoaded", function () {
         createDialog.close();
     });
 
-    const videos = document.querySelectorAll(".reel-video");
+    const feed = document.getElementById("reelsFeed");
+    const slides = Array.from(document.querySelectorAll("[data-reel-slide]"));
+    const previousButton = document.querySelector('[data-reel-direction="previous"]');
+    const nextButton = document.querySelector('[data-reel-direction="next"]');
+    let activeIndex = 0;
 
-    videos.forEach(video => {
-        video.addEventListener("play", function () {
-            videos.forEach(other => {
-                if (other !== video) {
-                    other.pause();
-                }
+    function updateNavigation() {
+        if (!previousButton || !nextButton) return;
+        previousButton.disabled = activeIndex === 0 && !previousButton.dataset.pageUrl;
+        nextButton.disabled = activeIndex === slides.length - 1 && !nextButton.dataset.pageUrl;
+    }
+
+    function playVideo(video) {
+        const feedback = video.closest(".reel-video-container").querySelector(".reel-play-feedback");
+        feedback.textContent = "";
+        const playRequest = video.play();
+        if (playRequest && typeof playRequest.catch === "function") {
+            playRequest.catch(() => {
+                feedback.textContent = "Lecture impossible. Appuie sur la vidéo pour réessayer.";
             });
+        }
+    }
+
+    function formatReelCount(value) {
+        const count = Number(value);
+        if (!Number.isFinite(count)) return value;
+        if (count >= 1000000) {
+            return `${(count / 1000000).toLocaleString("fr-FR", {maximumFractionDigits: 1})} M`;
+        }
+        if (count >= 1000) {
+            return `${(count / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 1})} K`;
+        }
+        return count.toLocaleString("fr-FR");
+    }
+
+    document.querySelectorAll("[data-reel-count]").forEach(count => {
+        count.textContent = formatReelCount(count.dataset.reelCount);
+    });
+
+    function navigateReels(direction) {
+        const button = direction === "previous" ? previousButton : nextButton;
+        const targetIndex = activeIndex + (direction === "previous" ? -1 : 1);
+        if (targetIndex >= 0 && targetIndex < slides.length) {
+            feed.scrollTo({top: slides[targetIndex].offsetTop, behavior: "smooth"});
+        } else if (button && button.dataset.pageUrl) {
+            window.location.assign(button.dataset.pageUrl);
+        }
+    }
+
+    if (feed && slides.length) {
+        updateNavigation();
+        slides.forEach(slide => {
+            const video = slide.querySelector(".reel-video");
+            if (!video) return;
+
+            const soundButton = slide.querySelector(".reel-sound-toggle");
+            const playButton = slide.querySelector(".reel-play-toggle");
+            const playIcon = playButton.querySelector("i");
+            const soundIcon = soundButton.querySelector("i");
+
+            function updatePlaybackControl() {
+                const paused = video.paused;
+                playButton.classList.toggle("is-visible", paused);
+                playButton.setAttribute("aria-label", paused ? "Lire la vidéo" : "Mettre en pause");
+                playIcon.className = paused ? "fas fa-play" : "fas fa-pause";
+            }
+
+            function updateSoundControl() {
+                soundButton.setAttribute("aria-pressed", String(!video.muted));
+                soundButton.setAttribute("aria-label", video.muted ? "Activer le son" : "Couper le son");
+                soundIcon.className = video.muted ? "fas fa-volume-xmark" : "fas fa-volume-high";
+            }
+
+            video.addEventListener("play", updatePlaybackControl);
+            video.addEventListener("pause", updatePlaybackControl);
+            video.addEventListener("click", () => {
+                if (video.paused) playVideo(video);
+                else video.pause();
+            });
+            playButton.addEventListener("click", () => {
+                if (video.paused) playVideo(video);
+                else video.pause();
+            });
+            soundButton.addEventListener("click", () => {
+                video.muted = !video.muted;
+                updateSoundControl();
+                if (video.paused) playVideo(video);
+            });
+            updatePlaybackControl();
+            updateSoundControl();
+        });
+
+        if ("IntersectionObserver" in window) {
+            const observer = new IntersectionObserver(entries => {
+                const visibleSlides = entries
+                    .filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.6)
+                    .sort((first, second) => second.intersectionRatio - first.intersectionRatio);
+                if (!visibleSlides.length) return;
+
+                const slide = visibleSlides[0].target;
+                activeIndex = slides.indexOf(slide);
+                updateNavigation();
+                slides.forEach((otherSlide, index) => {
+                    const video = otherSlide.querySelector(".reel-video");
+                    if (!video) return;
+                    if (index === activeIndex) playVideo(video);
+                    else video.pause();
+                });
+            }, {root: feed, threshold: [0.6, 0.8, 1]});
+            slides.forEach(slide => observer.observe(slide));
+        } else {
+            const firstVideo = slides[0].querySelector(".reel-video");
+            if (firstVideo) playVideo(firstVideo);
+        }
+    }
+
+    if (previousButton) {
+        previousButton.addEventListener("click", () => navigateReels("previous"));
+    }
+    if (nextButton) {
+        nextButton.addEventListener("click", () => navigateReels("next"));
+    }
+
+    document.querySelectorAll(".reel-follow-form").forEach(form => {
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = form.querySelector(".reel-follow-button");
+            const feedback = form.querySelector(".reel-follow-feedback");
+            button.disabled = true;
+            feedback.textContent = "";
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form),
+                    headers: {"X-Requested-With": "XMLHttpRequest"}
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Impossible de s'abonner.");
+                button.textContent = "Abonné";
+                button.setAttribute("aria-label", "Abonné");
+            } catch (error) {
+                feedback.textContent = error.message;
+                button.disabled = false;
+            }
         });
     });
 
@@ -282,9 +455,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!response.ok) throw new Error(data.error || "Impossible de modifier le J'aime.");
                 button.classList.toggle("active", data.aime);
                 button.setAttribute("aria-pressed", String(data.aime));
-                icon.className = data.aime ? "fas fa-heart" : "far fa-heart";
+                icon.className = data.aime ? "fas fa-thumbs-up" : "far fa-thumbs-up";
                 button.querySelector(".reel-like-label").textContent = data.aime ? "Je n'aime plus" : "J'aime";
-                button.querySelector(".reel-like-count").textContent = `(${data.nombre_likes})`;
+                button.setAttribute("aria-label", data.aime ? "Retirer le J'aime" : "Aimer le Reel");
+                const count = button.querySelector(".reel-like-count");
+                const total = data.nombre_likes ?? data.total;
+                count.dataset.reelCount = total;
+                count.textContent = formatReelCount(total);
             } catch (error) {
                 feedback.textContent = error.message;
             } finally {
@@ -349,13 +526,13 @@ document.addEventListener("DOMContentLoaded", function () {
         return form;
     }
 
-    function createReplyForm(data, csrfToken, action) {
+    function createReplyForm(data, key, csrfToken, action) {
         const form = document.createElement("form");
         form.className = "reel-reply-form";
-        form.id = `reel-reply-form-${data.id}`;
+        form.id = `reel-reply-form-${key}-${data.id}`;
         form.method = "post";
         form.action = action;
-        form.dataset.reelId = data.reel_id;
+        form.dataset.reelId = key;
         form.dataset.parentId = data.id;
         form.hidden = true;
 
@@ -391,7 +568,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function createReelCommentNode(data, dialog, csrfToken, replyAction) {
         const comment = document.createElement("article");
         comment.className = `reel-comment${data.parent_id ? " reel-comment-reply" : ""}`;
-        comment.id = `reel-comment-${data.id}`;
+        comment.id = `reel-comment-${dialog.dataset.key}-${data.id}`;
         comment.dataset.commentId = data.id;
         comment.dataset.parentId = data.parent_id || "";
 
@@ -400,7 +577,9 @@ document.addEventListener("DOMContentLoaded", function () {
         let avatar;
         if (data.photo_profil) {
             avatar = document.createElement("img");
-            avatar.src = data.photo_profil;
+            avatar.src = /^(\/|https?:)/.test(data.photo_profil)
+                ? data.photo_profil
+                : "{{ MEDIA_URL|escapejs }}" + data.photo_profil;
             avatar.alt = `Photo de ${data.auteur}`;
         } else {
             avatar = document.createElement("span");
@@ -423,20 +602,20 @@ document.addEventListener("DOMContentLoaded", function () {
         const reply = document.createElement("button");
         reply.type = "button";
         reply.className = "reel-reply-trigger";
-        reply.dataset.target = `reel-reply-form-${data.id}`;
+        reply.dataset.target = `reel-reply-form-${dialog.dataset.key}-${data.id}`;
         reply.setAttribute("aria-expanded", "false");
         const replyIcon = document.createElement("i");
         replyIcon.className = "fas fa-reply";
         replyIcon.setAttribute("aria-hidden", "true");
         reply.append(replyIcon, document.createTextNode(" Répondre"));
         actions.append(reply);
-        if (data.own) actions.append(createDeleteForm(data.id, dialog, csrfToken));
-        body.append(textBody, actions, createReplyForm(data, csrfToken, replyAction));
+        if (data.own ?? true) actions.append(createDeleteForm(data.id, dialog, csrfToken));
+        body.append(textBody, actions, createReplyForm(data, dialog.dataset.key, csrfToken, replyAction));
         row.append(avatar, body);
         comment.append(row);
         const replies = document.createElement("div");
         replies.className = "reel-comment-replies";
-        replies.id = `reel-replies-${data.id}`;
+        replies.id = `reel-replies-${dialog.dataset.key}-${data.id}`;
         comment.append(replies);
         return comment;
     }
@@ -444,9 +623,17 @@ document.addEventListener("DOMContentLoaded", function () {
     function updateReelCommentCount(reelId, total) {
         const count = document.getElementById(`reel-comment-count-${reelId}`);
         const icon = document.createElement("i");
-        icon.className = "fas fa-comment-dots";
+        icon.className = "far fa-comment";
         icon.setAttribute("aria-hidden", "true");
-        count.replaceChildren(icon, document.createTextNode(` ${total} commentaire(s)`));
+        const number = document.createElement("span");
+        number.className = "reel-action-count";
+        number.dataset.reelCount = total;
+        number.textContent = formatReelCount(total);
+        const label = document.createElement("span");
+        label.className = "reel-action-label";
+        label.textContent = "Commentaires";
+        count.setAttribute("aria-label", `Afficher ${total} commentaires`);
+        count.replaceChildren(icon, number, label);
     }
 
     document.addEventListener("submit", async event => {
@@ -470,7 +657,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!response.ok) throw new Error(data.message || data.error || "Impossible d'envoyer le commentaire.");
             const csrfToken = form.querySelector('[name="csrfmiddlewaretoken"]').value;
             const target = data.parent_id
-                ? document.getElementById(`reel-replies-${data.parent_id}`)
+                ? document.getElementById(`reel-replies-${reelId}-${data.parent_id}`)
                 : dialog.querySelector(".reel-comments-list");
             dialog.querySelector(".reel-no-comments")?.remove();
             target.append(createReelCommentNode(data, dialog, csrfToken, form.action));
@@ -494,7 +681,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const button = form.querySelector('button[type="submit"]');
         const feedback = form.querySelector(".reel-delete-feedback");
         const dialog = form.closest(".reel-comments-dialog");
-        const reelId = form.closest(".reel-card").id.replace("reel-", "");
+        const reelId = dialog.dataset.key;
+        const comment = form.closest(".reel-comment");
         button.disabled = true;
         feedback.textContent = "";
         try {
@@ -505,7 +693,6 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "Impossible de supprimer le commentaire.");
-            const comment = document.getElementById(`reel-comment-${data.id}`);
             if (data.conserve_pour_reponses) {
                 comment.querySelector(".reel-comment-body span").textContent = "Commentaire supprimé";
                 comment.querySelector(".reel-comment-actions")?.remove();
@@ -513,7 +700,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 comment.remove();
             }
-            (data.commentaires_purges || []).forEach(id => document.getElementById(`reel-comment-${id}`)?.remove());
+            (data.commentaires_purges || []).forEach(id => document.getElementById(`reel-comment-${reelId}-${id}`)?.remove());
             if (!dialog.querySelector(".reel-comments-list .reel-comment")) {
                 const empty = document.createElement("p");
                 empty.className = "reel-no-comments";

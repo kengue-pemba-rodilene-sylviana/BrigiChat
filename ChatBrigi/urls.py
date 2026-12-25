@@ -171,6 +171,7 @@ urlpatterns = [
     path("amis/",
          views.amis,
          name="amis"),
+    path("profil/<str:username>/amis/", views.relations_utilisateur, {"type_relation": "amis"}, name="profil_amis"),
     path("profil/<str:username>/abonnes/", views.relations_utilisateur, {"type_relation": "abonnes"}, name="profil_abonnes"),
     path("profil/<str:username>/abonnements/", views.relations_utilisateur, {"type_relation": "abonnements"}, name="profil_abonnements"),
 

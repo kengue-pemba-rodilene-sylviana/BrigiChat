@@ -2,7 +2,53 @@
 {% load static %}
 {% block title %}{{ titre }} | Brigi+ Chat{% endblock %}
 {% block content %}
-<section class="member-page"><h1>{{ titre }}</h1>
-{% for membre in membres %}<article class="member-row">{% if membre.photo_profil %}<img src="{{ MEDIA_URL }}{{ membre.photo_profil }}" alt="Photo de {{ membre.username }}" class="member-photo">{% else %}<span class="member-photo"><i class="fas fa-user" aria-hidden="true"></i></span>{% endif %}<a href="{% url 'profil' membre.username %}">@{{ membre.username }}</a></article>{% empty %}<p>Aucun membre dans cette liste.</p>{% endfor %}
-<a class="member-back" href="{% url 'profil' profil.username %}">Retour au profil</a></section>
+<section class="friends-page">
+    <header class="friends-header">
+        <div>
+            <h1>{{ titre }}</h1>
+        </div>
+    </header>
+
+    {% if membres %}
+        <div class="friends-grid">
+            {% for membre in membres %}
+                <article class="friend-card relation-card">
+                    <div class="friend-cover"></div>
+                    <div class="friend-content">
+                        <div class="friend-avatar">
+                            {% if membre.photo_profil %}
+                                <img src="{{ MEDIA_URL }}{{ membre.photo_profil }}" alt="Photo de {{ membre.username }}">
+                            {% else %}
+                                {{ membre.username|first|upper }}
+                            {% endif %}
+                        </div>
+                        <h2 class="friend-name">{{ membre.username }}</h2>
+                        <p class="friend-bio">
+                            {{ membre.bio|default:"Membre de la communauté BrigiChat"|truncatechars:75 }}
+                        </p>
+                        <div class="friend-actions">
+                            <a href="{% url 'profil' membre.username %}" class="friend-btn friend-btn-secondary">
+                                Voir le profil
+                            </a>
+                            <form class="friend-add-form" method="post" action="{% url 'conversation_creer_privee' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="username" value="{{ membre.username }}">
+                                <button class="friend-btn friend-btn-primary" type="submit">Message</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="friends-empty">
+            <div class="friends-empty-icon"><i class="fas fa-user-group" aria-hidden="true"></i></div>
+            <h2>Aucun membre dans cette liste.</h2>
+        </div>
+    {% endif %}
+
+    <a class="friend-btn friend-btn-secondary member-back" href="{% url 'profil' profil.username %}">
+        Retour au profil
+    </a>
+</section>
 {% endblock %}

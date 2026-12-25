@@ -1403,6 +1403,10 @@ class SocialRulesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["nb_amis"], 1)
         self.assertContains(response, "<strong>1</strong> Amis")
+        self.assertContains(response, 'href="#profile-publications"')
+        self.assertContains(response, reverse("profil_amis", args=[self.auteur.username]))
+        self.assertContains(response, reverse("profil_abonnes", args=[self.auteur.username]))
+        self.assertContains(response, reverse("profil_abonnements", args=[self.auteur.username]))
         self.assertContains(response, "Publication de test")
         self.assertContains(response, "/media/publications/profile-photo.jpg")
         self.assertContains(response, "/media/publications/profile-video.mp4")
@@ -1546,6 +1550,24 @@ class SocialRulesTests(TestCase):
         self.assertContains(response, '<dialog class="reel-create-dialog"')
         self.assertContains(response, 'id="openReelCreate"')
 
+    def test_flux_reels_affiche_un_lecteur_vertical_avec_commandes(self):
+        Reel.objects.create(auteur=self.auteur, video="reels/vertical.mp4")
+        self.ouvrir_session(self.client_user)
+
+        response = self.client.get(reverse("reels"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="reel-card reel-slide"')
+        self.assertContains(response, "data-reel-slide")
+        self.assertContains(response, "autoplay")
+        self.assertContains(response, "muted")
+        self.assertContains(response, 'class="reel-sound-toggle"')
+        self.assertContains(response, 'class="reel-follow-form"')
+        self.assertContains(response, "Suivre")
+        self.assertContains(response, "data-reel-count")
+        self.assertContains(response, 'aria-label="Naviguer entre les Reels"')
+        self.assertNotContains(response, 'class="reel-video"\n                                       controls')
+
     def test_visiteur_redirige_du_fil(self):
         response = self.client.get(reverse("fil"))
         self.assertEqual(response.status_code, 302)
@@ -1596,9 +1618,22 @@ class SocialRulesTests(TestCase):
 
     def test_liste_abonnes_et_abonnements(self):
         Abonnement.objects.create(abonne=self.client_user, suivi=self.auteur)
+        ami = Utilisateur.objects.create(
+            username="ami_relation",
+            email="ami_relation@example.com",
+            role="client",
+        )
+        Abonnement.objects.create(abonne=self.auteur, suivi=ami)
+        Abonnement.objects.create(abonne=ami, suivi=self.auteur)
         self.ouvrir_session(self.client_user)
         self.assertEqual(self.client.get(reverse("profil_abonnes", args=[self.auteur.username])).status_code, 200)
         self.assertEqual(self.client.get(reverse("profil_abonnements", args=[self.client_user.username])).status_code, 200)
+        amis = self.client.get(reverse("profil_amis", args=[self.auteur.username]))
+        self.assertEqual(amis.status_code, 200)
+        self.assertContains(amis, '<h2 class="friend-name">ami_relation</h2>')
+        self.assertContains(amis, 'class="friend-card relation-card"')
+        self.assertContains(amis, reverse("conversation_creer_privee"))
+        self.assertNotContains(amis, '<h2 class="friend-name">lecteur</h2>')
 
     def test_signalement_meme_publication_une_seule_fois(self):
         Signalement.objects.create(signaleur=self.client_user, publication=self.publication, motif="spam")
