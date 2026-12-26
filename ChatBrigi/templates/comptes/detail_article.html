@@ -33,7 +33,23 @@
             {% endif %}
         </header>
 
-        <div class="article-body">{{ article.contenu|default:article.texte|default:"Aucun contenu disponible." }}</div>
+        {% if article.texte %}<div class="article-body">{{ article.texte|linebreaksbr }}</div>{% endif %}
+
+        {% if article.images.all or article.videos.all %}
+        <div class="article-media">
+            {% for image in article.images.all %}
+                <img src="{{ MEDIA_URL }}{{ image.chemin }}" alt="Image de la publication">
+            {% endfor %}
+            {% for video in article.videos.all %}
+                <video controls playsinline preload="metadata">
+                    <source src="{{ MEDIA_URL }}{{ video.chemin }}" type="{{ video.mime }}">
+                    Votre navigateur ne prend pas en charge la vidéo.
+                </video>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <p class="article-meta"><i class="fas fa-thumbs-up" aria-hidden="true"></i> {{ article.likes.count }} réaction(s)</p>
 
         <div class="article-actions">
             <a href="{% url 'fil' %}" class="article-btn">Voir le fil</a>
@@ -44,12 +60,12 @@
     <section class="article-comments">
         <h2>Commentaires</h2>
         {% for commentaire in article.commentaires.all %}
-        <div class="comment-item" id="c{{ commentaire.id }}">
+        <div class="comment-item{% if commentaire.parent_id %} comment-reponse{% endif %}" id="c{{ commentaire.id }}">
             <div class="comment-meta">
                 {{ commentaire.auteur.username }}
                 {% if commentaire.date_creation %} · {{ commentaire.date_creation|date:"d/m/Y à H:i" }}{% endif %}
             </div>
-            {{ commentaire.texte }}
+            {% if commentaire.est_supprime %}<em>Commentaire supprimé</em>{% else %}{{ commentaire.texte }}{% endif %}
         </div>
         {% endfor %}
     </section>

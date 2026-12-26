@@ -1418,9 +1418,39 @@ def reels(request):
         suivi_id__in={e.auteur_id for e in elements},
     ).values_list("suivi_id", flat=True))
 
-    return render(request, "comptes/reels.html", {
+    reponse = render(request, "comptes/reels.html", {
         "reels": page, "reels_suivis": reels_suivis,
     })
+    # Mémorise la dernière visite pour compter ensuite les nouveaux Reels.
+    reponse.set_cookie(
+        f"reels_vus_{request.user.id}", timezone.now().isoformat(),
+        max_age=365 * 24 * 3600, httponly=True, samesite="Lax",
+    )
+    return reponse
+
+
+@client_required
+def reels_nouveaux_count(request):
+    """Reels et vidéos publiés par les autres depuis la dernière visite."""
+    try:
+        depuis = parse_datetime(request.COOKIES.get(f"reels_vus_{request.user.id}", ""))
+    except ValueError:
+        depuis = None
+    if not depuis or timezone.is_naive(depuis):
+        depuis = timezone.now() - timedelta(days=7)  # jamais visité : 7 derniers jours
+
+    exclus = set(_ids_bloques(request.user)) | {request.user.id}
+    n = Reel.objects.filter(
+        est_actif=True, auteur__is_active=True, auteur__is_blocked=False,
+        date_creation__gt=depuis,
+    ).exclude(auteur_id__in=exclus).count()
+    n += VideoPublication.objects.filter(
+        publication__est_supprimee=False,
+        publication__auteur__is_active=True,
+        publication__auteur__is_blocked=False,
+        publication__date_creation__gt=depuis,
+    ).exclude(publication__auteur_id__in=exclus).count()
+    return JsonResponse({"count": n})
 
 @client_required
 @require_http_methods(["GET", "POST"])
@@ -1828,6 +1858,10 @@ def signaler(request):
 @client_required
 def centre(request):
     qs = Notification.objects.filter(destinataire=request.user).select_related("emetteur").order_by("-date")
+    nb_non_lues = qs.filter(lu=False).count()
+    filtre = "non_lus" if request.GET.get("filtre") == "non_lus" else "tout"
+    if filtre == "non_lus":
+        qs = qs.filter(lu=False)
     page = Paginator(qs, 20).get_page(request.GET.get("page", 1))
     # Regroupe les likes reçus pour une même publication le même jour.
     grouped = []
@@ -1840,7 +1874,10 @@ def centre(request):
                 continue
             like_groups[key] = [notification]
         grouped.append(notification)
+    for notification in grouped:
+        notification.ids_groupe = [notification.pk]
     for group in like_groups.values():
+        group[0].ids_groupe = [item.pk for item in group]
         if len(group) > 1:
             first = group[0]
             names = [item.emetteur.username for item in group if item.emetteur]
@@ -1873,7 +1910,9 @@ def centre(request):
         )
         notification.url_safe = notification.lien if notification.lien.startswith("/") else reverse("fil")
     page.object_list = grouped
-    return render(request, "notifications/centre.html", {"page": page})
+    return render(request, "notifications/centre.html", {
+        "page": page, "filtre": filtre, "nb_non_lues": nb_non_lues,
+    })
 
 
 @client_required
@@ -1885,7 +1924,20 @@ def non_lues_count(request):
 @client_required
 @require_http_methods(["POST"])
 def marquer_lu(request, pk):
-    Notification.objects.filter(destinataire=request.user, pk=pk).update(lu=True)
+    # "ids" contient toutes les notifications d'une ligne regroupée.
+    ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
+    Notification.objects.filter(destinataire=request.user, pk__in=ids + [pk]).update(lu=True)
+    if request.headers.get("x-requested-with") != "XMLHttpRequest":
+        return redirect("notifications_centre")
+    return JsonResponse({"ok": True})
+
+
+@client_required
+@require_http_methods(["POST"])
+def notification_supprimer(request, pk):
+    # "ids" contient toutes les notifications d'une ligne regroupée (plusieurs « J'aime »).
+    ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
+    Notification.objects.filter(destinataire=request.user, pk__in=ids + [pk]).delete()
     if request.headers.get("x-requested-with") != "XMLHttpRequest":
         return redirect("notifications_centre")
     return JsonResponse({"ok": True})

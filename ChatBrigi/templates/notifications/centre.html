@@ -18,12 +18,17 @@
         </form>
     </header>
 
+    <nav class="notification-filters" aria-label="Filtrer les notifications">
+        <a href="?filtre=tout" class="{% if filtre == 'tout' %}active{% endif %}">Tout</a>
+        <a href="?filtre=non_lus" class="{% if filtre == 'non_lus' %}active{% endif %}">Non lus (<span id="nb-non-lues">{{ nb_non_lues }}</span>)</a>
+    </nav>
+
     {% if page.object_list %}
         <div class="notification-list">
             {% for notification in page %}
                 <article class="notification-item {% if not notification.lu %}unread{% endif %}{% if notification.demande_en_attente %} has-actions{% endif %}">
                     <a class="notification-open-link notification-link"
-                       href="{{ notification.url_safe }}" data-mark-read-url="{% url 'notifications_lu' notification.id %}">
+                       href="{{ notification.url_safe }}" data-mark-read-url="{% url 'notifications_lu' notification.id %}" data-ids="{% for i in notification.ids_groupe %}{{ i }} {% endfor %}">
                         <div class="notification-avatar">
                             {% if notification.emetteur and notification.emetteur.photo_profil %}
                                 <img src="{{ MEDIA_URL }}{{ notification.emetteur.photo_profil }}" alt="">
@@ -33,7 +38,7 @@
                         </div>
                         <div class="notification-content">
                             <div class="notification-message">
-                                {% if notification.emetteur %}
+                                {% if notification.emetteur and notification.ids_groupe|length == 1 %}
                                     <strong>{{ notification.emetteur.username }}</strong>
                                 {% endif %}
                                 {{ notification.message }}
@@ -56,23 +61,30 @@
                             </form>
                         </div>
                     {% endif %}
+                    <form class="notification-delete-form" method="post" action="{% url 'notification_supprimer' notification.id %}">
+                        {% csrf_token %}
+                        {% for i in notification.ids_groupe %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+                        <button class="notification-delete" type="submit" aria-label="Supprimer la notification">
+                            <i class="fas fa-trash" aria-hidden="true"></i> <span>Supprimer</span>
+                        </button>
+                    </form>
                 </article>
             {% endfor %}
         </div>
 
         <nav class="notification-pagination" aria-label="Pagination">
             {% if page.has_previous %}
-                <a href="?page={{ page.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
+                <a href="?filtre={{ filtre }}&page={{ page.previous_page_number }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent</a>
             {% endif %}
             <span class="notification-date">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
             {% if page.has_next %}
-                <a href="?page={{ page.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <a href="?filtre={{ filtre }}&page={{ page.next_page_number }}">Suivant <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             {% endif %}
         </nav>
     {% else %}
         <div class="notification-empty">
             <div class="empty-icon"><i class="fas fa-bell" aria-hidden="true"></i></div>
-            <h2>Tout est calme pour le moment</h2>
+            <h2>{% if filtre == 'non_lus' %}Aucune notification non lue{% else %}Tout est calme pour le moment{% endif %}</h2>
             <p>Tu verras tes nouvelles notifications apparaître ici.</p>
         </div>
     {% endif %}
@@ -82,10 +94,32 @@ document.querySelectorAll('.notification-link').forEach(link => link.addEventLis
     event.preventDefault();
     const csrfInput = document.querySelector('form [name="csrfmiddlewaretoken"]');
     const csrf = csrfInput ? csrfInput.value : '';
+    const body = new FormData();
+    link.dataset.ids.trim().split(/\s+/).forEach(id => body.append('ids', id));
     try {
-        await fetch(link.dataset.markReadUrl, {method:'POST', headers:{'X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'}});
+        await fetch(link.dataset.markReadUrl, {method:'POST', body, headers:{'X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'}});
     } catch (_) {}
     window.location.assign(link.href);
+}));
+
+document.querySelectorAll('.notification-delete-form').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+        const response = await fetch(form.action, {method:'POST', body:new FormData(form), headers:{'X-Requested-With':'XMLHttpRequest'}});
+        if (!response.ok) throw new Error();
+        const item = form.closest('.notification-item');
+        if (item.classList.contains('unread')) {
+            const count = document.getElementById('nb-non-lues');
+            count.textContent = Math.max(0, Number(count.textContent) - form.querySelectorAll('[name="ids"]').length);
+        }
+        item.remove();
+        if (!document.querySelector('.notification-item')) window.location.reload();
+    } catch (_) {
+        button.disabled = false;
+        alert('Impossible de supprimer la notification.');
+    }
 }));
 </script>
 {% endblock %}

@@ -15,6 +15,9 @@
          data-message-forward-template="{% url 'message_transfere' conversation.id 999999 %}"
          data-message-actions-template="{% url 'message_action' conversation.id 999999 %}">
     <header class="conversation-panel-header">
+        <a class="conversation-back" href="{% url 'conversations_liste' %}{% if archivees %}?archives=1{% endif %}" aria-label="Retour aux conversations">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        </a>
         <div>
             <h2>{% if conversation.type == "groupe" %}{{ conversation.titre }}{% else %}{{ autre.username|default:"Membre" }}{% endif %}</h2>
         <p>

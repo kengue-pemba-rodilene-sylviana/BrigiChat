@@ -51,7 +51,7 @@
                 {% else %}
                     <a href="/amis/" class="nav-link{% if '/amis/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-users" aria-hidden="true"></i></span><span>Amis</span></a>
                     <a href="/fil/" class="nav-link{% if '/fil/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-house" aria-hidden="true"></i></span><span>Accueil</span></a>
-                    <a href="/reels/" class="nav-link{% if '/reels/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-film" aria-hidden="true"></i></span><span>Reels</span></a>
+                    <a href="/reels/" class="nav-link{% if '/reels/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-film" aria-hidden="true"></i></span><span>Reels</span><span class="nav-badge" id="new-reels-count" hidden></span></a>
                     <a href="/messages/" class="nav-link{% if '/messages/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-envelope" aria-hidden="true"></i></span><span>Messages</span><span class="nav-badge" id="unread-messages-count" hidden></span></a>
                     <a href="/notifications/" class="nav-link{% if '/notifications/' in request.path %} active{% endif %}"><span class="nav-icon"><i class="fas fa-bell" aria-hidden="true"></i></span><span>Notifications</span><span class="nav-badge" id="unread-notifications-count" hidden></span></a>
                 {% endif %}
@@ -158,6 +158,35 @@
             }
         })();
     </script>
+    {% if request.session.user_id and not request.session.admin_authenticated %}
+    <script>
+    (function () {
+        const compteurs = {
+            "unread-messages-count": "{% url 'messages_count' %}",
+            "unread-notifications-count": "{% url 'notifications_count' %}",
+            "new-reels-count": "{% url 'reels_count' %}"
+        };
+        async function actualiser() {
+            if (document.hidden) return;
+            await Promise.all(Object.entries(compteurs).map(async ([id, url]) => {
+                const badge = document.getElementById(id);
+                if (!badge) return;
+                try {
+                    const reponse = await fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+                    if (!reponse.ok) return;
+                    const n = Number((await reponse.json()).count) || 0;
+                    badge.textContent = n > 99 ? "99+" : n;
+                    badge.hidden = n === 0;
+                } catch (_) {}
+            }));
+        }
+        actualiser();
+        setInterval(actualiser, 15000);
+        document.addEventListener("visibilitychange", actualiser);
+        window.addEventListener("pageshow", actualiser);
+    })();
+    </script>
+    {% endif %}
     {% block extra_js %}{% endblock %}
 </body>
 </html>

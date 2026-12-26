@@ -4551,3 +4551,99 @@ body.is-client:has(.reels-page) .reel-message{
         font-size:15px;
     }
 }
+
+
+/* Notifications : filtres et suppression */
+body:has(.notifications-centre-root) .notification-filters{display:flex;gap:8px;margin-bottom:16px}
+body:has(.notifications-centre-root) .notification-filters a{padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--text);background:var(--surface-secondary)}
+body:has(.notifications-centre-root) .notification-filters a.active{background:var(--primary);color:#fff}
+body:has(.notifications-centre-root) .notification-delete-form{margin:0;padding:0;background:none;box-shadow:none;width:auto;flex:0 0 auto}
+body:has(.notifications-centre-root) .notification-delete{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;background:transparent;color:var(--muted);font-weight:700}
+body:has(.notifications-centre-root) .notification-delete:hover{background:#fee2e2;color:#b42318}
+@media(max-width:640px){body:has(.notifications-centre-root) .notification-delete span{display:none}}
+
+/* Page d'une publication : photos, vidéos, réponses */
+body:has(.article-page) .article-media{display:grid;gap:10px;margin:14px 0}
+body:has(.article-page) .article-media img,
+body:has(.article-page) .article-media video{width:100%;max-height:75vh;object-fit:contain;border-radius:14px;background:#000}
+body:has(.article-page) .comment-reponse{margin-left:28px}
+
+
+/* ===== Messagerie : mise en page responsive ===== */
+body:has(.messagerie-page) .conversation-back{display:none}
+body:has(.messagerie-page) .conversation-panel-header>div:not(.conversation-header-menu){flex:1;min-width:0}
+body:has(.messagerie-page) .conversation-panel-header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.messagerie-page) .conversation-panel,
+body:has(.messagerie-page) .conversation-thread{min-height:0}
+body:has(.messagerie-page) .conversation-thread{overscroll-behavior:contain}
+body:has(.messagerie-page) .message-bubble{width:fit-content;border:1px solid var(--border);background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06);border-bottom-left-radius:5px}
+body:has(.messagerie-page) .message-bubble.message-own{background:var(--primary);border-color:var(--primary);color:#fff;border-radius:15px 15px 5px 15px}
+body:has(.messagerie-page) .message-own strong,
+body:has(.messagerie-page) .message-own time,
+body:has(.messagerie-page) .message-own small,
+body:has(.messagerie-page) .message-own p,
+body:has(.messagerie-page) .message-own .message-reply-context span,
+body:has(.messagerie-page) .message-own .message-reply-context strong{color:#fff}
+body:has(.messagerie-page) .message-own .message-reply-context{background:rgba(255,255,255,.18);border-color:#fff}
+body:has(.messagerie-page) .message-own .conversation-attachment-file{color:#fff}
+body:has(.messagerie-page) .message-bubble img,
+body:has(.messagerie-page) .message-bubble video{display:block;max-width:100%;max-height:320px;border-radius:10px}
+
+/* Ordinateur et tablette : hauteur fixe, seuls la liste et les messages défilent */
+@media(min-width:761px){
+    body:has(.messagerie-page) .messagerie-container{grid-template-columns:minmax(260px,340px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:max(520px,calc(100dvh - 240px));min-height:0}
+    body:has(.messagerie-page) .conversations-sidebar{overflow-y:auto;min-height:0}
+    body:has(.messagerie-page) .conversation-main{min-height:0;overflow:hidden}
+}
+
+/* Téléphone : la liste OU la conversation, jamais les deux */
+@media(max-width:760px){
+    body:has(.messagerie-page) .messagerie-page{margin:0 auto;padding:0}
+    body:has(.messagerie-page) .messagerie-header{margin-bottom:14px}
+    body:has(.messagerie-page) .messagerie-header h1{font-size:22px}
+    body:has(.messagerie-page) .messagerie-header p{display:none}
+    body:has(.messagerie-page) .messagerie-container{display:block;min-height:0}
+    body:has(.messagerie-page) .conversations-sidebar{border:0}
+    body:has(.messagerie-page) .conversation-main:not(:has(.conversation-panel)){display:none}
+    body:has(.messagerie-page .conversation-panel){overflow:hidden}
+    body:has(.messagerie-page) .conversation-panel{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:1500;min-height:0;background:var(--surface)}
+    body:has(.messagerie-page) .conversation-panel-header{flex:0 0 auto;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+    body:has(.messagerie-page) .conversation-panel-header h2{font-size:16px}
+    body:has(.messagerie-page) .conversation-panel-header p{font-size:12px;margin-top:2px}
+    body:has(.messagerie-page) .conversation-back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:50%;color:var(--primary);background:var(--surface-secondary);text-decoration:none;font-size:17px}
+    body:has(.messagerie-page) .conversation-thread{padding:12px}
+    body:has(.messagerie-page) .message-bubble{max-width:85%}
+    body:has(.messagerie-page) .conversation-compose{flex:0 0 auto;margin:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-radius:0;box-shadow:none;background:var(--surface);width:100%;max-width:none}
+    body:has(.messagerie-page) .conversation-compose-box textarea{font-size:16px;resize:none}
+    body:has(.messagerie-page) .conversation-compose-tools{min-height:0}
+    body:has(.messagerie-page) .conversation-background-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Messagerie : message d'accueil au centre */
+body:has(.messagerie-page) .conversation-welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 20px}
+body:has(.messagerie-page) .conversation-welcome p{margin-left:auto;margin-right:auto}
+
+/* ===== Reels sur téléphone : J'aime, commentaires, partage ===== */
+@media(max-width:700px){
+    body.is-client:has(.reels-page) .reel-slide .reel-actions{
+        right:max(8px, env(safe-area-inset-right));
+        bottom:calc(24px + env(safe-area-inset-bottom));
+        width:56px;
+        gap:clamp(8px, 2dvh, 16px);
+        z-index:3;
+    }
+    body.is-client:has(.reels-page) .reel-actions .reel-action{min-width:56px;width:56px;padding:0;gap:3px;background:transparent}
+    body.is-client:has(.reels-page) .reel-actions .reel-action i{
+        display:grid;width:46px;height:46px;place-items:center;border-radius:50%;
+        background:rgba(0,0,0,.45);font-size:21px;
+    }
+    body.is-client:has(.reels-page) .reel-actions .reel-like-count,
+    body.is-client:has(.reels-page) .reel-actions .reel-action-count{font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+    /* sur téléphone on fait défiler avec le doigt : les flèches masquaient les boutons */
+    body.is-client:has(.reels-page) .reel-navigation{display:none}
+    body.is-client:has(.reels-page) .reel-caption{padding-right:76px}
+}
+@media(max-width:700px){
+    body.is-client:has(.reels-page) .reel-actions .reel-feedback:empty{display:none}
+    body.is-client:has(.reels-page) .reel-actions .reel-like-form{margin:0;padding:0;width:auto;background:none;box-shadow:none}
+}

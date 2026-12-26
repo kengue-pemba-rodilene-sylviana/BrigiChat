@@ -1,4 +1,3 @@
-
 from django.urls import path
 from ChatBrigi import views
 
@@ -102,6 +101,14 @@ urlpatterns = [
     path("notifications/<int:pk>/amitie/refuser/",
          views.demande_amitie_refuser,
          name="demande_amitie_refuser"),
+
+    path("notifications/<int:pk>/supprimer/",
+         views.notification_supprimer,
+         name="notification_supprimer"),
+
+    path("reels/nouveaux/count/",
+         views.reels_nouveaux_count,
+         name="reels_count"),
 
     path("notifications/tout-lu/",
          views.tout_marquer_lu,
