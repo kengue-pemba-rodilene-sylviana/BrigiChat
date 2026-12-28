@@ -67,7 +67,12 @@
             </div>
 
             <!-- Formulaire story en modale pour saisir la légende -->
-            <div class="feed-story-form-modal feed-hidden" id="story-form-modal" role="dialog" aria-modal="true" aria-labelledby="story-form-title">
+            <style>
+.media-choisi { position: relative; width: 80px; height: 80px; }
+.feed-image-preview .media-choisi img, .feed-image-preview .media-choisi video { width: 80px; height: 80px; max-height: none; border-radius: 9px; object-fit: cover; }
+.media-choisi button { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 18px; line-height: 26px; cursor: pointer; }
+</style>
+<div class="feed-story-form-modal feed-hidden" id="story-form-modal" role="dialog" aria-modal="true" aria-labelledby="story-form-title">
                 <div class="feed-story-form-box">
                     <button type="button" class="feed-story-form-close" id="story-cancel" aria-label="Fermer"><i class="fas fa-xmark" aria-hidden="true"></i></button>
                     <h3 id="story-form-title">Créer une story</h3>
@@ -76,14 +81,12 @@
                         {% csrf_token %}
                         <label class="story-upload-area" for="story-image">
                             <i class="fas fa-image" aria-hidden="true"></i>
-                            <strong>Choisir une photo</strong>
-                            <span>JPG ou PNG · 2 Mo maximum</span>
+                            <strong>Choisir des photos</strong>
+                            <span>10 photos maximum · JPG ou PNG · 2 Mo chacune</span>
                         </label>
-                        <input type="file" name="image" id="story-image" accept="image/jpeg,image/png" required hidden>
-                        <div class="story-preview" id="story-preview" hidden>
-                            <img src="" alt="Aperçu de la story" id="story-preview-image">
-                        </div>
-                        <label class="story-caption-label" for="story-legende">Légende de la story</label>
+                        <input type="file" name="image" id="story-image" accept="image/jpeg,image/png" multiple required hidden>
+                        <div class="feed-image-preview" id="story-preview"></div>
+                        <label class="story-caption-label" for="story-legende">Légende (la même pour toutes les photos)</label>
                         <input type="text" name="legende" id="story-legende" maxlength="200" placeholder="Ajouter une légende">
                         <p class="story-form-feedback" id="story-form-feedback" role="alert" aria-live="polite"></p>
                         <div class="feed-story-form-actions">
@@ -119,7 +122,7 @@
 
                 <div class="feed-composer-options">
                     <label class="feed-media-label" for="publication-media">
-                        <i class="fas fa-photo-film" aria-hidden="true"></i> Ajouter des photos et vidéos
+                        <i class="fas fa-photo-film" aria-hidden="true"></i> Ajouter des photos et vidéos (4 max)
                     </label>
                     <input type="file" name="media" id="publication-media"
                            accept="image/jpeg,image/png,video/mp4,video/webm,video/quicktime,video/x-m4v"
@@ -459,40 +462,68 @@
     const preview = document.getElementById('publication-preview');
     const publicationMessage = document.getElementById('publication-message');
     const MAX_MEDIA = 4;
-    const previewUrls = [];
+
+    /* Garde les fichiers déjà choisis quand on en ajoute d'autres, avec un bouton × pour en retirer. */
+    function creerSelecteur(input, zone, max, messageZone, verifier) {
+        let fichiers = [];
+        let urls = [];
+
+        function afficher() {
+            urls.forEach(url => URL.revokeObjectURL(url));
+            urls = [];
+            zone.replaceChildren();
+            const liste = new DataTransfer();
+            fichiers.forEach((fichier, index) => {
+                liste.items.add(fichier);
+                const url = URL.createObjectURL(fichier);
+                urls.push(url);
+                const carte = document.createElement('div');
+                carte.className = 'media-choisi';
+                const estVideo = fichier.type.startsWith('video/');
+                const media = document.createElement(estVideo ? 'video' : 'img');
+                media.src = url;
+                if (estVideo) { media.muted = true; media.preload = 'metadata'; }
+                else media.alt = 'Aperçu ' + (index + 1);
+                const retirer = document.createElement('button');
+                retirer.type = 'button';
+                retirer.textContent = '×';
+                retirer.setAttribute('aria-label', 'Retirer ' + fichier.name);
+                retirer.addEventListener('click', event => {
+                    event.stopPropagation();
+                    fichiers.splice(index, 1);
+                    showError(messageZone, '');
+                    afficher();
+                });
+                carte.append(media, retirer);
+                zone.appendChild(carte);
+            });
+            input.files = liste.files;
+        }
+
+        input.addEventListener('change', () => {
+            showError(messageZone, '');
+            Array.from(input.files).forEach(fichier => {
+                const dejaChoisi = fichiers.some(f => f.name === fichier.name && f.size === fichier.size && f.lastModified === fichier.lastModified);
+                if (dejaChoisi) return;
+                const erreur = fichiers.length >= max
+                    ? `Vous pouvez ajouter au maximum ${max} éléments.`
+                    : (verifier ? verifier(fichier) : '');
+                if (erreur) showError(messageZone, erreur);
+                else fichiers.push(fichier);
+            });
+            afficher();
+        });
+
+        return {
+            vider() {
+                fichiers = [];
+                afficher();
+            }
+        };
+    }
 
     if (mediaInput) {
-        mediaInput.addEventListener('change', function () {
-            previewUrls.forEach(url => URL.revokeObjectURL(url));
-            previewUrls.length = 0;
-            preview.innerHTML = '';
-            const files = Array.from(this.files);
-
-            if (files.length > MAX_MEDIA) {
-                showError(publicationMessage, `Vous pouvez ajouter au maximum ${MAX_MEDIA} photos et vidéos.`);
-                this.value = '';
-                return;
-            }
-
-            files.forEach(file => {
-                const url = URL.createObjectURL(file);
-                previewUrls.push(url);
-                if (file.type.startsWith('image/')) {
-                    const img = document.createElement('img');
-                    img.src = url;
-                    img.alt = 'Aperçu de la photo';
-                    preview.appendChild(img);
-                } else if (file.type.startsWith('video/')) {
-                    const video = document.createElement('video');
-                    video.src = url;
-                    video.controls = true;
-                    video.preload = 'metadata';
-                    video.setAttribute('aria-label', 'Aperçu de la vidéo');
-                    preview.appendChild(video);
-                }
-            });
-        });
-        window.addEventListener('pagehide', () => previewUrls.forEach(url => URL.revokeObjectURL(url)), {once: true});
+        creerSelecteur(mediaInput, preview, MAX_MEDIA, publicationMessage);
     }
 
     if (publicationForm) {
@@ -921,7 +952,6 @@
     const storyForm = document.getElementById('story-form');
     const storyImageInput = document.getElementById('story-image');
     const storyPreview = document.getElementById('story-preview');
-    const storyPreviewImage = document.getElementById('story-preview-image');
     const storyFormFeedback = document.getElementById('story-form-feedback');
     const storyViewerFeedback = document.getElementById('feed-story-viewer-feedback');
     const storyViewerImage = document.getElementById('feed-story-modal-image');
@@ -936,7 +966,6 @@
     let currentStoryIndex = 0;
     let storyTimer = null;
     let progressTimer = null;
-    let previewUrl = null;
     let storyReplySending = false;
     const storyDuration = 6000;
 
@@ -1251,17 +1280,16 @@
         resetStoryForm();
         openModal(storyFormModal);
     });
-    storyImageInput.addEventListener('click', function () {
-        this.value = '';
+    const storySelection = creerSelecteur(storyImageInput, storyPreview, 10, storyFormFeedback, fichier => {
+        if (!['image/jpeg', 'image/png'].includes(fichier.type)) return 'Choisis des images JPG ou PNG.';
+        if (fichier.size > 2 * 1024 * 1024) return `${fichier.name} dépasse 2 Mo.`;
+        return '';
     });
 
     function resetStoryForm() {
         storyForm.reset();
+        storySelection.vider();
         storyFormFeedback.textContent = '';
-        storyPreview.hidden = true;
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = null;
-        storyPreviewImage.removeAttribute('src');
     }
 
     function cancelStoryCreation() {
@@ -1275,35 +1303,10 @@
         if (event.target === storyFormModal) cancelStoryCreation();
     });
 
-    storyImageInput.addEventListener('change', function () {
-        storyFormFeedback.textContent = '';
-        const file = this.files[0];
-        if (!file) return;
-        if (!['image/jpeg', 'image/png'].includes(file.type)) {
-            storyFormFeedback.textContent = 'Choisis une image JPG ou PNG.';
-            this.value = '';
-            storyPreview.hidden = true;
-            openModal(storyFormModal);
-            return;
-        }
-        if (file.size > 2 * 1024 * 1024) {
-            storyFormFeedback.textContent = 'L’image ne doit pas dépasser 2 Mo.';
-            this.value = '';
-            storyPreview.hidden = true;
-            openModal(storyFormModal);
-            return;
-        }
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = URL.createObjectURL(file);
-        storyPreviewImage.src = previewUrl;
-        storyPreview.hidden = false;
-        openModal(storyFormModal);
-    });
-
     storyForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         if (!storyImageInput.files.length) {
-            storyFormFeedback.textContent = 'Choisis une image avant de publier.';
+            storyFormFeedback.textContent = 'Choisis au moins une photo avant de publier.';
             return;
         }
         const submitButton = this.querySelector('.story-submit-button');

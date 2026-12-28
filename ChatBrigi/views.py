@@ -1831,19 +1831,25 @@ def story_repondre(request, pk):
 @rate_limit(par_ip, max_appels=10, fenetre_sec=3600)
 @require_http_methods(["POST"])
 def story_creer(request):
-    img = request.FILES.get("image")
-    if not img:
+    images = request.FILES.getlist("image")
+    if not images:
         return JsonResponse({"error": "Image requise."}, status=400)
-    erreur_image = valider_image(img)
-    if erreur_image:
-        return JsonResponse({"error": erreur_image}, status=400)
+    if len(images) > 10:
+        return JsonResponse({"error": "10 photos au maximum à la fois."}, status=400)
+    # Tout vérifier avant d'enregistrer : aucune story n'est créée si une photo est refusée.
+    for img in images:
+        erreur_image = valider_image(img)
+        if erreur_image:
+            return JsonResponse({"error": f"{img.name} : {erreur_image}"}, status=400)
     legende = request.POST.get("legende", "")[:200]
-    chemin = _sauver_image(img, dossier="stories")
-    story = Story.objects.create(
-        auteur=request.user, chemin_image=chemin, legende=legende,
-        date_expiration=timezone.now() + timedelta(hours=24),
-    )
-    return JsonResponse({"ok": True, "story_id": story.id})
+    stories = []
+    for img in images:
+        chemin = _sauver_image(img, dossier="stories")
+        stories.append(Story.objects.create(
+            auteur=request.user, chemin_image=chemin, legende=legende,
+            date_expiration=timezone.now() + timedelta(hours=24),
+        ))
+    return JsonResponse({"ok": True, "story_id": stories[0].id})
 
 
 # ---------- Signalements ----------
