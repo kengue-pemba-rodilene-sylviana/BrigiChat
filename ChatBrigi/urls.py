@@ -115,6 +115,7 @@ urlpatterns = [
          name="notifications_tout_lu"),
 
     path("messages/count/", views.messages_non_lus_count, name="messages_count"),
+    path("messages/non-lus/", views.conversations_non_lus, name="conversations_non_lus"),
     path("messages/<int:conv_id>/recents/", views.conversation_messages_recents, name="conversation_messages_recents"),
     path("messages/",
          views.conversations_liste,

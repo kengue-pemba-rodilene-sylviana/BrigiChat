@@ -4647,3 +4647,8 @@ body:has(.messagerie-page) .conversation-welcome p{margin-left:auto;margin-right
     body.is-client:has(.reels-page) .reel-actions .reel-feedback:empty{display:none}
     body.is-client:has(.reels-page) .reel-actions .reel-like-form{margin:0;padding:0;width:auto;background:none;box-shadow:none}
 }
+
+/* Messagerie : nombre de nouveaux messages par conversation */
+body:has(.messagerie-page) .conversation-date{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+body:has(.messagerie-page) .conversation-date .badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--primary);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+body:has(.messagerie-page) .conversation-item.non-lue .conversation-details small{color:var(--text);font-weight:800}

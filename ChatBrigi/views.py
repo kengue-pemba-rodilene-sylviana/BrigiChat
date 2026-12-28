@@ -2154,6 +2154,19 @@ def _conversations_pour_utilisateur(utilisateur, archivees=False):
 
 
 @client_required
+def conversations_non_lus(request):
+    """Nombre de nouveaux messages et dernier message de chaque conversation."""
+    convs = _conversations_pour_utilisateur(
+        request.user, archivees=request.GET.get("archives") == "1"
+    )
+    return JsonResponse({"conversations": [{
+        "id": conv.pk,
+        "n": conv.nb_non_lus,
+        "apercu": (conv.dernier_message.contenu or "Pièce jointe") if conv.dernier_message else "",
+    } for conv in convs]})
+
+
+@client_required
 @require_http_methods(["POST"])
 def conversation_action(request, conv_id):
     conv = _conversation_ou_404(request.user, conv_id)
@@ -2252,6 +2265,11 @@ def conversation_detail(request, conv_id):
         conversation=conv,
         utilisateur=request.user,
     )
+    # Ouvrir la conversation marque tous ses messages comme lus.
+    dernier_id = conv.messages.aggregate(Max("id"))["id__max"]
+    if dernier_id and dernier_id != participation.dernier_message_lu_id:
+        participation.dernier_message_lu_id = dernier_id
+        participation.save(update_fields=["dernier_message_lu_id"])
     user_conversations = _conversations_pour_utilisateur(
         request.user, archivees=participation.est_archivee
     )

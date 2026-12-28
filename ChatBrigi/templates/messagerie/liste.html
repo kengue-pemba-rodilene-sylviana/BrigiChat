@@ -33,7 +33,8 @@
                 </nav>
                 {% for conv in conversations %}
                 <a href="{% url 'conversation_detail' conv.id %}"
-                   class="conversation-item"
+                   class="conversation-item{% if conv.nb_non_lus %} non-lue{% endif %}"
+                   data-id="{{ conv.id }}"
                    data-search="{{ conv.nom_affiche|default:''|lower }} {{ conv.titre|default:''|lower }}"
                    data-actions-url="{% url 'conversation_action' conv.id %}"
                    data-archived="{{ conv.est_archivee|yesno:'true,false' }}"
@@ -65,7 +66,7 @@
                     </div>
                     <span class="conversation-date">
                         {{ conv.date_derniere_activite|date:"d/m H:i" }}
-                        {% if conv.nb_non_lus %}<span class="badge">{{ conv.nb_non_lus }}</span>{% endif %}
+                        {% if conv.nb_non_lus %}<span class="badge">{% if conv.nb_non_lus > 99 %}99+{% else %}{{ conv.nb_non_lus }}{% endif %}</span>{% endif %}
                     </span>
                 </a>
                 {% empty %}
@@ -113,4 +114,55 @@ document.addEventListener("DOMContentLoaded", function () {
 {% block extra_js %}
 <script src="{% static 'js/appel.js' %}"></script>
 <script src="{% static 'js/messagerie.js' %}"></script>
+<script>
+(function () {
+    const url = "{% url 'conversations_non_lus' %}{% if archivees %}?archives=1{% endif %}";
+
+    function afficher(item, n) {
+        item.classList.toggle("non-lue", n > 0);
+        const zone = item.querySelector(".conversation-date");
+        let badge = zone.querySelector(".badge");
+        if (!n) { badge?.remove(); return; }
+        if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "badge";
+            zone.appendChild(badge);
+        }
+        badge.textContent = n > 99 ? "99+" : n;
+    }
+
+    async function actualiser() {
+        if (document.hidden) return;
+        try {
+            const reponse = await fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+            if (!reponse.ok) return;
+            const ouverte = document.getElementById("conversation-page")?.dataset.conversationId;
+            for (const conv of (await reponse.json()).conversations) {
+                const item = document.querySelector(`.conversation-item[data-id="${conv.id}"]`);
+                if (!item) continue;
+                if (conv.apercu) {
+                    item.querySelector(".conversation-details small").textContent =
+                        conv.apercu.length > 48 ? conv.apercu.slice(0, 47) + "…" : conv.apercu;
+                }
+                if (String(conv.id) === ouverte && conv.n) {
+                    // La conversation est à l'écran : ses messages sont lus.
+                    const csrf = document.querySelector('#messagerie-action-csrf [name="csrfmiddlewaretoken"]').value;
+                    await fetch(`/messages/${conv.id}/lu/`, {method: "POST", headers: {"X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest"}});
+                    afficher(item, 0);
+                } else {
+                    afficher(item, conv.n);
+                }
+            }
+        } catch (_) {}
+    }
+
+    document.addEventListener("click", event => {
+        const item = event.target.closest(".conversation-item");
+        if (item) afficher(item, 0);
+    });
+    setInterval(actualiser, 5000);
+    window.addEventListener("pageshow", actualiser);
+    document.addEventListener("visibilitychange", actualiser);
+})();
+</script>
 {% endblock %}
