@@ -562,6 +562,32 @@ def profil_modifier(request):
     return JsonResponse({"ok": True, "message": "Profil mis à jour."})
 
 
+def _annoncer_nouvelle_photo(utilisateur, champ, chemin):
+    """Publie la nouvelle photo sur le fil et prévient les amis."""
+    nom = "photo de profil" if champ == "photo_profil" else "photo de couverture"
+    message = f"a changé sa {nom}."
+    publication = Publication.objects.create(auteur=utilisateur, texte=message)
+    ImagePublication.objects.create(publication=publication, chemin=chemin)
+
+    # Amis = abonnement dans les deux sens.
+    amis = Utilisateur.objects.filter(
+        abonnements__suivi=utilisateur,
+        abonnes__abonne=utilisateur,
+        is_active=True,
+        is_blocked=False,
+    ).exclude(pk__in=_ids_bloques(utilisateur)).distinct()
+    Notification.objects.bulk_create([
+        Notification(
+            destinataire=ami,
+            emetteur=utilisateur,
+            type=Notification.TYPE_PUBLICATION,
+            message=message,
+            lien=f"/publication/{publication.pk}/",
+        )
+        for ami in amis
+    ])
+
+
 @client_required
 @require_http_methods(["POST"])
 def profil_photo_modifier(request):
@@ -581,8 +607,10 @@ def profil_photo_modifier(request):
         return JsonResponse({"error": erreur_image}, status=400)
 
     champ, dossier = champs_photo[type_photo]
-    setattr(request.user, champ, _sauver_image(image, dossier=dossier))
+    chemin = _sauver_image(image, dossier=dossier)
+    setattr(request.user, champ, chemin)
     request.user.save(update_fields=[champ])
+    _annoncer_nouvelle_photo(request.user, champ, chemin)
 
     if request.headers.get("x-requested-with") != "XMLHttpRequest":
         return redirect("profil", username=request.user.username)
