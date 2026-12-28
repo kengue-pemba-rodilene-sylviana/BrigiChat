@@ -68,10 +68,10 @@
 <script>
 const PREFIX = "{% url 'admin_dashboard' %}".replace(/\/$/, "");
 const ROUTES = {
-  "restaurer-pub": id => `${PREFIX}/publications/${id}/restaurer/`,
-  "purger-pub":    id => `${PREFIX}/publications/${id}/purger/`,
-  "restaurer-com": id => `${PREFIX}/commentaires/${id}/restaurer/`,
-  "purger-com":    id => `${PREFIX}/commentaires/${id}/purger/`,
+  "restaurer-pub": id => `${PREFIX}/corbeille/publications/${id}/restaurer/`,
+  "purger-pub":    id => `${PREFIX}/corbeille/publications/${id}/purger/`,
+  "restaurer-com": id => `${PREFIX}/corbeille/commentaires/${id}/restaurer/`,
+  "purger-com":    id => `${PREFIX}/corbeille/commentaires/${id}/purger/`,
   "restaurer-reel":id => `${PREFIX}/reels/${id}/restaurer/`,
 };
 document.addEventListener('click', async (e) => {

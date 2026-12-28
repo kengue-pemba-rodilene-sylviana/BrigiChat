@@ -66,8 +66,8 @@
 <style>
   .hero { background:var(--panel); border-radius:1.25rem; padding:1.5rem; margin-bottom:1.75rem; }
   .hero .toolbar { background:var(--bg); }
-  .tile { display:block; background:#fff; color:var(--ink); border-radius:.7rem; padding:1.1rem 1.25rem; }
-  .tile.peach { background:var(--peach); }
+  .tile { display:block; border:1px solid var(--line); background:#fff6f2; color:var(--ink); border-radius:.7rem; padding:1.1rem 1.25rem; }
+  .tile.peach { background:#ffe0d3; }
   .tile:hover { text-decoration:none; filter:brightness(.95); }
   .tile-title { font-weight:600; padding-bottom:.75rem; border-bottom:1px solid rgba(0,0,0,.1); }
   .tile-value { font-size:2rem; font-weight:600; margin:.6rem 0 .1rem; }
@@ -75,8 +75,8 @@
   .shortcuts { display:flex; gap:1.5rem; overflow-x:auto; padding:.25rem .25rem .75rem; margin-bottom:1.25rem; }
   .shortcut { display:flex; flex-direction:column; align-items:center; gap:.45rem; color:var(--muted); font-size:.78rem; flex-shrink:0; }
   .shortcut span { width:68px; height:68px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-    color:var(--ink); font-size:1.25rem; box-shadow:0 0 0 3px var(--bg), 0 0 0 6px #2c2c31; margin:.35rem; }
-  .shortcut:hover { color:#fff; text-decoration:none; }
+    color:var(--ink); font-size:1.25rem; box-shadow:0 0 0 3px var(--bg), 0 0 0 6px var(--line); margin:.35rem; }
+  .shortcut:hover { color:var(--text); text-decoration:none; }
   @media (max-width:720px) {
     .hero { padding:1.1rem; }
     .hero .toolbar form { flex:1 1 100%; }

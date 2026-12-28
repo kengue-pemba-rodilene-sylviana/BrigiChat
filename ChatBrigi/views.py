@@ -1,3 +1,4 @@
+
 from types import SimpleNamespace
 from django.conf import settings
 from datetime import timedelta
@@ -3390,12 +3391,9 @@ def publication_supprimer(request, pk):
 @require_http_methods(["POST"])
 def commentaire_supprimer_admin(request, pk):
     commentaire = get_object_or_404(Commentaire, pk=pk)
-    if commentaire.reponses.exists():
-        commentaire.est_supprime = True
-        commentaire.texte = ""
-        commentaire.save(update_fields=["est_supprime", "texte"])
-    else:
-        commentaire.delete()
+    # Suppression réversible : le texte est conservé pour la corbeille (il reste masqué sur le site).
+    commentaire.est_supprime = True
+    commentaire.save(update_fields=["est_supprime"])
     AuditLog.objects.create(auteur=request.user, action="supprimer_commentaire",
                             cible_type="commentaire", cible_id=str(pk), ip=_ip(request))
     return redirect("admin_signalements")

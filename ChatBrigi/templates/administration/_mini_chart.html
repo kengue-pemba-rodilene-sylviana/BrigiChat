@@ -1,6 +1,6 @@
 {% if serie %}
   <div class="chart-scroll">
-    <div class="chart" style="--accent:{{ couleur|default:'#df9488' }};">
+    <div class="chart" style="--accent:{{ couleur|default:'#e94f32' }};">
       {% for point in serie %}
       <div class="chart-col" tabindex="0" data-n="{{ point.n }}" aria-label="{{ point.jour|date:'d/m/Y' }} : {{ point.n }}">
         <div class="chart-tip">{{ point.jour|date:'d/m/Y' }}<b>{{ point.n }}</b></div>

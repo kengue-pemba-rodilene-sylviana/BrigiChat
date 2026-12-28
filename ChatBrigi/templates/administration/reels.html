@@ -38,7 +38,7 @@
         </div></td>
         <td data-label="Actions" class="text-end"><div class="cell">
           <div class="btn-group">
-            <a class="btn btn-outline-secondary btn-sm" href="{{ r.video }}" target="_blank" rel="noopener">Voir</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ MEDIA_URL }}{{ r.video }}" target="_blank" rel="noopener">Voir</a>
             {% if r.est_actif %}
             <button class="btn btn-outline-danger btn-sm" data-action="supprimer" data-id="{{ r.id }}">Supprimer</button>
             {% endif %}

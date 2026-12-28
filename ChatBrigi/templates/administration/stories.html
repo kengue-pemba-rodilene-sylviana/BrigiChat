@@ -28,7 +28,7 @@
         <td data-label="Expire le" class="small muted"><div class="cell">{{ s.date_expiration|date:"d/m/Y H:i" }}</div></td>
         <td data-label="Actions" class="text-end"><div class="cell">
           <div class="btn-group">
-            <a class="btn btn-outline-secondary btn-sm" href="{{ s.chemin_image }}" target="_blank" rel="noopener">Voir</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ MEDIA_URL }}{{ s.chemin_image }}" target="_blank" rel="noopener">Voir</a>
             <button class="btn btn-outline-danger btn-sm" data-action="supprimer" data-id="{{ s.id }}">Supprimer</button>
           </div>
         </div></td>
